@@ -12,3 +12,5 @@ server/app/data/
 server/tests/
 tests/
 docs/
+.env
+
