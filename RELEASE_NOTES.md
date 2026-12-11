@@ -1,3 +1,35 @@
+# LTI 1.11.61h: the Silver field on screen
+
+Build on top of **1.11.61g**. **One deployed file:** `public_html/lti/assets/lti-live-2e11139e7c.js`. No database change, no PHP change, `VERSION` stays 1.11.61.
+
+**Testing done for this build** (no database here; no email sent)
+- `node --check` passes; the credit scanner still passes its 12 unit cases.
+- **End to end in Chrome against the live API**, with the new bundle served to the page: a statement that prints the Silver line sends `sbcSilver: 560` to the server and the review screen shows **560**; a statement without the line leaves the field empty and flagged "Not found in the uploaded PDFs"; the Edit booking dialog shows the field.
+- **Real pdf.js + the real scanner** on the statements here (DELAROSA agency, BAILEY guest, PETERS shipboard credits, TEST Idun) and on three synthetic layouts: see below.
+
+## 1. "Silver beverage package and gratuities" is now a field you can see
+1.11.61g read the amount and stored it on the booking, but nothing displayed it. Now:
+
+- **Import review screen** › Protection, discounts and credits: the field sits next to the Viking shipboard credit. It shows where its value came from ("From: agency statement"), is **highlighted when the PDFs do not print the line**, and a value typed there wins over the PDF on import.
+- **Edit booking** › Protection, discounts and credits: the field shows the stored amount and Save sends it with the other credit fields. Leaving it empty clears it.
+
+Nothing else on either screen changed.
+
+## 2. The two offline PDF checkers list the new field
+`tools/viking-credits-check.mjs` and `tools/selfcheck-1.11.45/credits_check.py` (not deployed) now print `sbcSilver` with the other credit fields.
+
+## Testing detail — the credit scanner
+Run through the real pdf.js from the live site and the scanner in this bundle:
+
+| PDF | sbcViking | sbcSilver |
+|---|---|---|
+| Statement row: `Viking Shipboard Credit ($100.00)` with a `($999.00)` column beside it | **100** (1.11.61f read **999**) | – |
+| `Viking shipboard credit ($1,100.00)` + `SILVER BEVERAGE PACKAGE AND GRATUITIES ($1,035.00)` in one label | **1,100** | **1,035** |
+| Statement with no credit line | null | null |
+| Real documents: DELAROSA agency, BAILEY guest, TEST Idun, PETERS shipboard credits | null (correct: those pages print no shipboard credit) | null |
+
+---
+
 # LTI 1.11.61g: SOP wording pass, Silver beverage package, credit scanner
 
 Build on top of **1.11.61f**. **No database change. `VERSION` stays 1.11.61** — `/api/health` cannot tell 1.11.61f from 1.11.61g, so identify this build by `MANIFEST.sha256` and the file hashes in the deploy guide.

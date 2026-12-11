@@ -1,5 +1,5 @@
 ﻿7e952d5849529316929cc6c8bf91484b34e4d47a85d77782f66946298ab615ef  ./DEPLOY_README.md
-0432ed49d4d43616e998844e32c0f054aeb8698e132d477f2f3c56996c0bc84c  ./RELEASE_NOTES.md
+42be07cce6d79b97053ecb528b10873f24331318f40fc7a060bb61c9db3fa9b8  ./RELEASE_NOTES.md
 a07e2ecca4821d8e3b1b40cd6790584b8831877390338e3edb766db52f4748f2  ./VERSION
 2b63a6292b0acd17fdd744af04c8c44ca10d2f05400666cb3c24a81d851e81f6  ./lti_app/.htaccess
 a07e2ecca4821d8e3b1b40cd6790584b8831877390338e3edb766db52f4748f2  ./lti_app/VERSION
@@ -148,7 +148,7 @@ e9201eddf1d41d0b62253295d869ce3cf65768f7102b797f02c7f8c876b4a9d5  ./public_html/
 44a0a6af168487dbc3b6ceb2bf0f6d8a325abd3348f826243b8ccf1430ae1ecc  ./public_html/lti/assets/index-44a0a6af16.css
 47ed3f7da53966d4fdc77fd231bb7da68cebe8845dbd9c6e820274cde64f86ed  ./public_html/lti/assets/index-47ed3f7da5.js
 17a57e5478b57a54db08abab6333e3a2aef15b57a64f64ca650d17e1e67dc7ab  ./public_html/lti/assets/lti-live-17a57e5478.css
-a7fa7174c847a75d5d952d7efa2fe2f6a306f7260a5df395ae722a032973dbf7  ./public_html/lti/assets/lti-live-2e11139e7c.js
+2f51abf2e6101740718fbf98e067085e0a26a864d45b45bea557e31c27654988  ./public_html/lti/assets/lti-live-2e11139e7c.js
 05c91a26d19a61eafe7ce8e0b77eff3fd279ce994dc89f432f4cd06784935e84  ./public_html/lti/assets/newsreader-latin-600-normal-30OJ_TG_.woff2
 9351807747be49c454126c69b1904674de240085d170524caa5983b06451a76a  ./public_html/lti/assets/newsreader-latin-600-normal-DUnT2r2g.woff
 0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594  ./public_html/lti/assets/pdfjs-6.2.108/LICENSE
@@ -167,7 +167,7 @@ f7a8707d520a52bc94905f09def7abd41351e3f77451708c96fae5eb5076d554  ./public_html/
 f7a8707d520a52bc94905f09def7abd41351e3f77451708c96fae5eb5076d554  ./public_html/lti/trips/index.html
 fedcbfbdcf38dcae578294a6289b905cd0aee0d69bab57b7b9520c4e92e4a489  ./tools/hash_password.php
 08f41acf7f2ab3d17a6b4285190c4d5ab6bc860e90b89ba15fe00fdedbee48ae  ./tools/probe.php
-e1df470d1f0182ffb939775055637613b4eb4e0120626377a1943b02ec1bd447  ./tools/selfcheck-1.11.45/credits_check.py
+6e37928c16d2fcd709bee96c96fcf6ecb51e59af32cbeb02fb2b85aece760f14  ./tools/selfcheck-1.11.45/credits_check.py
 69dbb3563f7d9b048e6f552ffec33bd8635456b7abb8fd87c99aac86c7856a41  ./tools/selfcheck-1.11.45/items_check.py
 4de13d3b2d9c7c314d030f5ec46ee4ab00675efd55835de6300167057af20ebb  ./tools/selfcheck-1.11.45/parser_output.txt
 0ed147e4cfc79ab015a071bebaf00b64984d2ce44a2dead7430ac9d0af4e3f70  ./tools/selfcheck-1.11.45/ui45.js
@@ -221,5 +221,5 @@ ce8946e534c0a74c54be06cdc546184ab16b304a5b84c34a7204750fcb514af1  ./tools/selfch
 7e84701e1048f55d3efb883483ee3c80aef49fdbb1d72d00d34f6cae4a7e0e9b  ./tools/selfcheck-1.11.60/server.py
 3a02475ff19c30d5dc6fb7a0fa99ddc34dc0a1775123c80ee18524a401f14067  ./tools/selfcheck-1.11.60/ui60.js
 423310b541cdb37075ddbab689842aef782ab863365a3068a46d61a0aeb640b0  ./tools/selfcheck-1.11.61/unit.php
-652d8a354b428b3f7118c98f5c0db5e4f41d1d529bc7b49ba5123de6a623fd98  ./tools/viking-credits-check.mjs
+ee514806499a90d5b93630cfc54ff28e661d470c81bb34eaf38c9731f978471d  ./tools/viking-credits-check.mjs
 bc23454a1b4301a55df3a3be88617e722cc61c61d41e30eeeb5287d7c4af9087  ./public_html/lti/assets/lti-sop-toggle.js
