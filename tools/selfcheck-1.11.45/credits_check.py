@@ -4,7 +4,7 @@ B='http://127.0.0.1:8099/api'; s=requests.Session()
 s.post(B+'/auth/login',json={'email':'owner@test.local','password':'TestPassword123!'}); H={'X-CSRF-Token':s.get(B+'/auth/me').json()['csrf']}
 R=[]
 def check(n, ok, info=''): R.append(ok); print(('PASS ' if ok else 'FAIL ')+n+(' | '+str(info) if info!='' else ''))
-FIELDS=[('tripMate','Viking travel protection (TripMate)'),('achPct','eCheck/ACH discount (%)'),('sbcViking','Viking shipboard credit'),('sbcCode','Viking promotion code'),('sbcLti','LTI shipboard credit'),('sbcOnboard','New onboard booking credit'),('sbcFcv','LTI FCV')]
+FIELDS=[('tripMate','Viking travel protection (TripMate)'),('achPct','eCheck/ACH discount (%)'),('sbcViking','Viking shipboard credit'),('sbcSilver','Silver beverage package and gratuities'),('sbcCode','Viking promotion code'),('sbcLti','LTI shipboard credit'),('sbcOnboard','New onboard booking credit'),('sbcFcv','LTI FCV')]
 def show(b):
     sbc=b.get('sbc') or {}; v={'tripMate':b.get('tripMate'),'achPct':b.get('achPct'),'sbcViking':sbc.get('viking'),'sbcCode':sbc.get('vikingCode'),'sbcLti':sbc.get('lti'),'sbcOnboard':sbc.get('onboard'),'sbcFcv':sbc.get('fcv')}
     for k,l in FIELDS: print('   %-38s %-14s %s' % (l, json.dumps(v[k]), (b.get('creditSrc') or {}).get(k)))
