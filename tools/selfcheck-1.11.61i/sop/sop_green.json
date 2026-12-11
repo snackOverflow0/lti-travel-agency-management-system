@@ -1,0 +1,107 @@
+[
+ {
+  "p": 25,
+  "kind": "booking",
+  "runs": 3,
+  "green": "You can log in to MyVikingJourney now to start selecting shore excursions. The full list of shore excursions becomes available 6 months before departure.",
+  "full": "You can log in to MyVikingJourney now to start selecting shore excursions. The full list of shore excursions becomes available 6 months before departure."
+ },
+ {
+  "p": 26,
+  "kind": "booking",
+  "runs": 2,
+  "green": "270 days if you have upgraded to Viking Airplus",
+  "full": "I will reach out about 124 days and, 270 days if you have upgraded to Viking Airplus, before departure to begin your pre-departure preparations."
+ },
+ {
+  "p": 28,
+  "kind": "booking",
+  "runs": 3,
+  "green": "Of course, at anytime you have a question, please don’t hesitate to call me!",
+  "full": "Of course, at anytime you have a question, please don’t hesitate to call me!"
+ },
+ {
+  "p": 111,
+  "kind": "pre124",
+  "runs": 3,
+  "green": "Of course, at anytime you have a question, please don’t hesitate to call me!",
+  "full": "Of course, at anytime you have a question, please don’t hesitate to call me!"
+ },
+ {
+  "p": 125,
+  "kind": "recap30",
+  "runs": 1,
+  "green": "30 DAYS — Check-In Recap",
+  "full": "30 DAYS — Check-In Recap"
+ },
+ {
+  "p": 150,
+  "kind": "address",
+  "runs": 3,
+  "green": "(772) 267-9139",
+  "full": "Call my Office Manager, Hannah Viscount at (772) 267-9139"
+ },
+ {
+  "p": 151,
+  "kind": "address",
+  "runs": 4,
+  "green": "my Office Manager your name and mailing address at (772) 267-9139)",
+  "full": "Or, Text my Office Manager your name and mailing address at (772) 267-9139)"
+ },
+ {
+  "p": 153,
+  "kind": "address",
+  "runs": 3,
+  "green": "Of course, at anytime you have a question, please don’t hesitate to call me!",
+  "full": "Of course, at anytime you have a question, please don’t hesitate to call me!"
+ },
+ {
+  "p": 177,
+  "kind": "bonvoyage",
+  "runs": 1,
+  "green": "and we can go over the package together",
+  "full": "Please let me know once it arrives and we can go over the package together"
+ },
+ {
+  "p": 179,
+  "kind": "bonvoyage",
+  "runs": 3,
+  "green": "Of course, at anytime you have a question, please don’t hesitate to call me!",
+  "full": "Of course, at anytime you have a question, please don’t hesitate to call me!"
+ },
+ {
+  "p": 198,
+  "kind": "pre7tips",
+  "runs": 1,
+  "green": "Our",
+  "full": "Our emergency contact information is on the front cover of your hardcover final documents book. Please keep it close throughout your trip."
+ },
+ {
+  "p": 203,
+  "kind": "pre7tips",
+  "runs": 1,
+  "green": "Leather",
+  "full": "Attach your Viking Leather luggage tags to every bag."
+ },
+ {
+  "p": 204,
+  "kind": "pre7tips",
+  "runs": 8,
+  "green": "Confirm your flights and seats with the airline website within 24 hours of departure.",
+  "full": "Confirm your flights and seats with the airline website within 24 hours of departure."
+ },
+ {
+  "p": 209,
+  "kind": "pre7tips",
+  "runs": 3,
+  "green": "Of course, at anytime while you are traveling, I am available for you, please don’t hesitate to call me!",
+  "full": "Of course, at anytime while you are traveling, I am available for you, please don’t hesitate to call me!"
+ },
+ {
+  "p": 224,
+  "kind": "home",
+  "runs": 4,
+  "green": "$500 per couple",
+  "full": "You'll receive a referral bonus of $500 per couple for every friend who books with us."
+ }
+]
