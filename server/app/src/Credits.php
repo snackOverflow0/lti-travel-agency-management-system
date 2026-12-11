@@ -8,7 +8,9 @@ use LTI\Controllers\SettingsController;
  * from. A value typed on the review screen or in Edit booking always wins ("Typed here").
  */
 final class Credits {
-    const FIELDS = ['tripMate', 'achPct', 'sbcViking', 'sbcCode', 'sbcLti', 'sbcOnboard', 'sbcFcv'];
+    /* 1.11.62: sbcSilver is the "Silver beverage package and gratuities" line printed on the Viking invoice or statement. It is read from the
+     * PDFs only and stays null when they do not print it (it has no LTI rule). */
+    const FIELDS = ['tripMate', 'achPct', 'sbcViking', 'sbcSilver', 'sbcCode', 'sbcLti', 'sbcOnboard', 'sbcFcv'];
     const RULES = ['sbcLti' => 'lti_rule_sbc', 'sbcOnboard' => 'lti_rule_onboard', 'sbcFcv' => 'lti_rule_fcv'];
     const RULE_LABELS = ['sbcLti' => 'LTI shipboard credit', 'sbcOnboard' => 'New onboard booking credit', 'sbcFcv' => 'LTI FCV (Luxury Travel Institute Feature Cruise Venture)'];
     const NOT_FOUND = 'Not found in the uploaded PDFs';
@@ -55,12 +57,15 @@ final class Credits {
         foreach ([[$pp, 'Pre-Purchased Items PDF'], [$st, $stName], [$inv, 'Viking invoice']] as [$d, $name]) { if (!$d) continue;
             if ($v['sbcViking'] === null && self::num($d['sbcViking'] ?? null) !== null) { $v['sbcViking'] = self::num($d['sbcViking']); $src['sbcViking'] = $name; }
             if ($v['sbcCode'] === '' && trim((string)($d['sbcCode'] ?? '')) !== '') { $v['sbcCode'] = mb_substr(preg_replace('/[^A-Z0-9-]/', '', strtoupper((string)$d['sbcCode'])), 0, 40); $src['sbcCode'] = $name; } }
+        // 1.11.62: the Silver beverage package and gratuities line: the statement first, then the Viking invoice
+        foreach ([[$st, $stName], [$inv, 'Viking invoice'], [$pp, 'Pre-Purchased Items PDF']] as [$d, $name]) { if (!$d) continue;
+            if ($v['sbcSilver'] === null && self::num($d['sbcSilver'] ?? null) !== null) { $v['sbcSilver'] = self::num($d['sbcSilver']); $src['sbcSilver'] = $name; } }
         // LTI credits: a line on the PDFs, else the LTI rule
         foreach (['sbcLti', 'sbcOnboard', 'sbcFcv'] as $k) { foreach ([[$st, $stName], [$inv, 'Viking invoice'], [$pp, 'Pre-Purchased Items PDF']] as [$d, $name])
                 if ($d && $v[$k] === null && self::num($d[$k] ?? null) !== null) { $v[$k] = self::num($d[$k]); $src[$k] = $name; }
             if ($v[$k] === null && ($a = self::ruleAmount($k, $ctx)) !== null) { $v[$k] = $a; $src[$k] = 'LTI rule'; } }
         // typed on the review screen
-        $map = ['tripMate' => 'tripMate', 'achPct' => 'achPct', 'sbcViking' => 'sbcViking', 'sbcCode' => 'sbcCode', 'sbcLti' => 'sbcLti', 'sbcOnboard' => 'sbcOnboard', 'sbcFcv' => 'sbcFcv'];
+        $map = ['tripMate' => 'tripMate', 'achPct' => 'achPct', 'sbcViking' => 'sbcViking', 'sbcSilver' => 'sbcSilver', 'sbcCode' => 'sbcCode', 'sbcLti' => 'sbcLti', 'sbcOnboard' => 'sbcOnboard', 'sbcFcv' => 'sbcFcv'];
         foreach ($map as $ek => $k) if (array_key_exists($ek, $edits)) { $x = $edits[$ek];
             $v[$k] = $k === 'tripMate' ? (in_array($x, ['bought', 'declined'], true) ? $x : null) : ($k === 'sbcCode' ? mb_substr(trim((string)$x), 0, 40) : ($k === 'achPct' ? (self::num($x) !== null ? min(10.0, self::num($x)) : null) : self::num($x))); $src[$k] = 'Typed here'; }
         $promo = $pp['sbcPromo'] ?? ($st['sbcPromo'] ?? ($inv['sbcPromo'] ?? null));

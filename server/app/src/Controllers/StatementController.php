@@ -107,7 +107,7 @@ final class StatementController {
         // the eCheck/ACH discount comes off the grand total; what is left to pay by eCheck/ACH is that less the payments made
         $m['achAmount'] = !$m['achTaken'] && $m['achPct'] && $m['total'] !== null ? round($m['total'] * (1 - $m['achPct'] / 100), 2) : null;
         $m['achBalance'] = $m['achAmount'] !== null && $m['paid'] !== null ? round($m['achAmount'] - $m['paid'], 2) : null;
-        $m['sbc'] = ['viking' => $cv['sbcViking'], 'vikingCode' => (string)$cv['sbcCode'], 'lti' => $cv['sbcLti'], 'onboard' => $cv['sbcOnboard'], 'fcv' => $cv['sbcFcv']];
+        $m['sbc'] = ['viking' => $cv['sbcViking'], 'silver' => $cv['sbcSilver'], 'vikingCode' => (string)$cv['sbcCode'], 'lti' => $cv['sbcLti'], 'onboard' => $cv['sbcOnboard'], 'fcv' => $cv['sbcFcv']];
         $m['sbcFcvRead'] = ($csrc['sbcFcv'] ?? '') !== '' && !in_array($csrc['sbcFcv'], ['LTI rule', 'Typed here', \LTI\Credits::NOT_FOUND], true);
         $m['emailAll'] = !array_key_exists('emailAll', $edits) || !empty($edits['emailAll']);
         $m['skipKeys'] = array_values(array_filter(array_map('strval', (array)($edits['skipKeys'] ?? [])), function ($k) { return (bool)preg_match('/^(?:r\d+|sop):[\w-]+$/', $k); }));
@@ -174,8 +174,8 @@ final class StatementController {
     /** 1.11.46: an import onto a booking already in LTI: the protection, discount and credit fields that will change (old → new), shown before Confirm. */
     private static function changesFor(?array $bk, array $m): array { if (!$bk || !Db::hasColumn('bookings', 'details_json')) return [];
         $r = Db::one('SELECT details_json FROM bookings WHERE id=?', [(int)$bk['id']]); $old = BookingController::extras(['details_json' => (string)($r['details_json'] ?? '')]); $sb = (array)($m['sbc'] ?? []);
-        $new = ['tripMate' => $m['tripMate'] ?? null, 'achPct' => $m['achPct'] ?? null, 'sbcViking' => $sb['viking'] ?? null, 'sbcCode' => (string)($sb['vikingCode'] ?? ''), 'sbcLti' => $sb['lti'] ?? null, 'sbcOnboard' => $sb['onboard'] ?? null, 'sbcFcv' => $sb['fcv'] ?? null];
-        $lab = ['tripMate' => 'Viking travel protection (TripMate)', 'achPct' => 'eCheck/ACH discount (%)', 'sbcViking' => 'Viking shipboard credit', 'sbcCode' => 'Viking promotion code', 'sbcLti' => 'LTI shipboard credit', 'sbcOnboard' => 'New onboard booking credit', 'sbcFcv' => 'LTI FCV'];
+        $new = ['tripMate' => $m['tripMate'] ?? null, 'achPct' => $m['achPct'] ?? null, 'sbcViking' => $sb['viking'] ?? null, 'sbcSilver' => $sb['silver'] ?? null, 'sbcCode' => (string)($sb['vikingCode'] ?? ''), 'sbcLti' => $sb['lti'] ?? null, 'sbcOnboard' => $sb['onboard'] ?? null, 'sbcFcv' => $sb['fcv'] ?? null];
+        $lab = ['tripMate' => 'Viking travel protection (TripMate)', 'achPct' => 'eCheck/ACH discount (%)', 'sbcViking' => 'Viking shipboard credit', 'sbcSilver' => 'Silver beverage package and gratuities', 'sbcCode' => 'Viking promotion code', 'sbcLti' => 'LTI shipboard credit', 'sbcOnboard' => 'New onboard booking credit', 'sbcFcv' => 'LTI FCV'];
         $norm = function ($v) { return $v === null || $v === '' ? '' : (is_numeric($v) ? (string)round((float)$v, 2) : (string)$v); }; $out = [];
         foreach ($lab as $k => $l) if ($norm($old[$k] ?? null) !== $norm($new[$k])) $out[] = ['field' => $k, 'label' => $l, 'old' => $old[$k] ?? null, 'new' => $new[$k], 'source' => $m['creditSrc'][$k] ?? null];
         return $out; }

@@ -25,7 +25,7 @@ final class CreditsController {
     /** POST /statements/credits/apply {doc}: only the shipboard credit and promo fields change. */
     public static function apply(): array { $u = Auth::require('bookings.manage'); $pp = (array)(Http::body()['doc'] ?? []); [$n, $b] = self::booking($pp);
         $dj = json_decode((string)($b['details_json'] ?? ''), true) ?: []; $was = self::values($dj); [$v, $src, $det] = Credits::fromDocs(null, $pp, null, [], []);
-        $dj['sbc'] = array_merge(['viking' => null, 'vikingCode' => '', 'lti' => null, 'onboard' => null, 'fcv' => null], (array)($dj['sbc'] ?? []));
+        $dj['sbc'] = array_merge(['viking' => null, 'vikingCode' => '', 'lti' => null, 'onboard' => null, 'fcv' => null, 'silver' => null], (array)($dj['sbc'] ?? []));
         if ($v['sbcViking'] !== null) $dj['sbc']['viking'] = $v['sbcViking']; if ($v['sbcCode'] !== '') $dj['sbc']['vikingCode'] = $v['sbcCode'];
         $c = (array)($dj['credits'] ?? []); foreach (['promo', 'sbcApplied', 'sbcRemaining', 'sbcPurchased', 'statusAsOf', 'sbcGuests'] as $k) if ($det[$k] !== null && $det[$k] !== []) $c[$k] = $det[$k]; $dj['credits'] = $c;
         $cs = (array)($dj['creditSrc'] ?? []); if ($v['sbcViking'] !== null) $cs['sbcViking'] = 'Pre-Purchased Items PDF'; if ($v['sbcCode'] !== '') $cs['sbcCode'] = 'Pre-Purchased Items PDF'; $dj['creditSrc'] = $cs;
