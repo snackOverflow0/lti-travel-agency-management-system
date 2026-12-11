@@ -2,6 +2,9 @@
 declare(strict_types=1);
 $LTI_T0 = microtime(true); $LTI_TS0 = $LTI_T0; $LTI_TS1 = $LTI_T0;
 const LTI_API_BUILD = '1.11.61';
+/* 1.11.61i: the build letter. VERSION stays 1.11.61 (frontend, API and VERSION must match for allMatch), so /api/health says which
+ * patch letter is really deployed. Bump this with every build and the deploy can be checked in one request. */
+const LTI_BUILD = '1.11.61i';
 // Single API entry point. Application code lives OUTSIDE the web root (see DEPLOYMENT guide); LTI_APP_DIR overrides the default.
 // Shared hosting usually cannot set environment variables: api/app_path.php may return the private folder's absolute path.
 $appDir = getenv('LTI_APP_DIR') ?: (is_file(__DIR__ . '/app_path.php') ? (string)(require __DIR__ . '/app_path.php') : dirname(__DIR__, 2) . '/app');
@@ -422,7 +425,7 @@ try {
         $files = []; if (preg_match('~assets/(index-[0-9a-f]+\.js)~', $h, $mi)) { $files[$mi[1]] = is_file("$root/assets/" . $mi[1]);
             if ($files[$mi[1]] && preg_match('~\./assets/(lti-live-[0-9a-f]+\.js)~', (string)file_get_contents("$root/assets/" . $mi[1]), $ml)) $files[$ml[1]] = is_file("$root/assets/" . $ml[1]); }
         $ok = $fe === $v && $api === $v && $files && !in_array(false, $files, true) && count($files) === 2;
-        return ['ok' => true, 'version' => $v, 'api' => $api, 'frontend' => $fe, 'assets' => $files, 'allMatch' => $ok]; });
+        return ['ok' => true, 'build' => LTI_BUILD, 'version' => $v, 'api' => $api, 'frontend' => $fe, 'assets' => $files, 'allMatch' => $ok]; });
     $replayCode = null;
     if (in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true) && strpos($path, '/auth/') !== 0 && strpos($path, '/public/') !== 0 && $path !== '/cron/run' && $path !== '/integrations/quo/webhook') { /* a timed-out save retried with the same Idempotency-Key gets the stored result instead of running twice */ [$out, $replayCode] = Idempotency::run($path, function () use ($r, $method, $path) { return $r->dispatch($method, $path); }); }
     else $out = $r->dispatch($method, $path);
