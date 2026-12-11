@@ -1,3 +1,46 @@
+# LTI 1.11.61g: SOP wording pass, Silver beverage package, credit scanner
+
+Build on top of **1.11.61f**. **No database change. `VERSION` stays 1.11.61** — `/api/health` cannot tell 1.11.61f from 1.11.61g, so identify this build by `MANIFEST.sha256` and the file hashes in the deploy guide.
+
+**Testing done for this build** (no database here; no email sent)
+- `php -l` passes on the five changed PHP files; `node --check` passes on `lti-live-2e11139e7c.js`.
+- The 43 bright-green edits of "LTI NEW sop 2.docx" were read out of the document and checked one by one against the rendered email body they belong to (`verify_sop.php`: 39 checks, all pass).
+- A word-level diff of every email body against 1.11.61f (`audit_sop_diff.py`): **13 of 19 bodies identical**, and every word inserted in the other 6 is highlighted in the SOP except the two named below.
+- The credit scanner was run on the label/amount layouts the Viking PDFs print (`verify_credits.mjs`: 12 checks, all pass).
+- **Not run here:** a real import with a Viking invoice that prints the Silver beverage package line, and a real send.
+
+## 1. The 43 SOP edits are in the emails
+Everything the advisor marked in bright green in "LTI NEW sop 2.docx" is now in the email bodies. **Only the highlighted words changed**: every other word of every email is byte-identical to 1.11.61f, and the 13 emails with no highlighting at all are untouched.
+
+| Email | What changed |
+|---|---|
+| Booking Confirmation | New line "You can log in to MyVikingJourney now to start selecting shore excursions. The full list of shore excursions becomes available 6 months before departure." The 124-day sentence now reads "I will reach out about 124 days **and, 270 days if you have upgraded to Viking Airplus,** before departure…". New closing line "Of course, at anytime you have a question, please don't hesitate to call me!" |
+| Pre-Departure Recap | Same closing line. |
+| Mailing Address Confirmation | The line now reads "…you can reply to this email, **call my Office Manager, Hannah Viscount at (772) 267-9139**, or **text my Office Manager your name and mailing address at (772) 267-9139**." Same closing line. |
+| Bon Voyage Package Shipped | "Please let me know once it arrives **and we can go over the package together**." Same closing line. |
+| 7 Days to Go | "**Our** emergency contact information **is also** on the front cover…"; "Attach your Viking **Leather** luggage tags…"; "Confirm your flights and seats **with the airline website within 24 hours of departure**"; new closing line "Of course, at anytime while you are traveling, I am available for you, please don't hesitate to call me!" |
+| Welcome Home | Referral bonus is **$500 per couple**, not "$100 per traveler". |
+
+The Office Manager's number is the SOP's printed `(772) 267-9139` (`VikingSop::HANNAH_PHONE`); change it there if the office line moves.
+
+**Two words carry a highlighted edit without being highlighted themselves**, because a sentence needs them: the "and" in the 124-day sentence, and "Hannah Viscount" on the first address line (only the number is green there). Nothing else outside the green runs was added, removed or reordered.
+
+## 2. Silver beverage package and gratuities (`sbcSilver`)
+The credit scanner now reads the **Silver beverage package and gratuities** line from the Viking PDFs into its own field, `sbcSilver`, next to the other credit fields (`Credits::FIELDS`). It is **null** when the PDFs do not print it — it has no LTI rule and never invents an amount. The value is carried into the booking (`extras.sbcSilver`), the import preview's old → new list and `creditSrc`. **The review screen and Edit booking do not show it yet** (that is a front-end build); the number is recorded and returned by the API.
+
+## 3. The shipboard credit reads the printed amount
+`sbcViking` took the first amount printed to the right of the label, so a row that also printed a column ("Eligible / Applied / Remaining", a balance) could read the wrong figure, and a line printed as `Shipboard Credit ($100.00)` was not read at all (the closing bracket defeated the end-anchored amount). It now uses **the amount printed on the line itself** when there is one, and the amount to its right only when the line prints none.
+
+## Files changed since 1.11.61f
+- `lti_app/src/VikingSop.php` — the email bodies, `HANNAH_PHONE`
+- `lti_app/src/Credits.php` — `FIELDS` + `sbcSilver` from the statement / invoice
+- `lti_app/src/Controllers/StatementController.php` — `sbc.silver`, its label
+- `lti_app/src/Controllers/BookingController.php` — `extras.sbcSilver` (kept when the booking form does not send it)
+- `lti_app/src/Controllers/CreditsController.php` — `sbc.silver` default
+- `public_html/lti/assets/lti-live-2e11139e7c.js` — the credit scanner. **The file keeps its 1.11.61 name**, so browsers need **Ctrl+Shift+R** to take it.
+
+---
+
 # LTI 1.11.61: new Viking email automation (SOP)
 
 Upgrade from **1.11.60**. **No database change.** **New JS files.** **New PHP file:** `lti_app/src/VikingSop.php`.
