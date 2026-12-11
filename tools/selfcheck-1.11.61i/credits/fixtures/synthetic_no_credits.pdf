@@ -1,0 +1,41 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 523 >>
+stream
+BT /F1 9 Tf 1 0 0 1 40 700 Tm (Booking Number:) Tj ET
+BT /F1 9 Tf 1 0 0 1 200 700 Tm (TEST-9900003) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 686 Tm (Cruise Name:) Tj ET
+BT /F1 9 Tf 1 0 0 1 200 686 Tm (Paris & The Heart of Normandy) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 672 Tm (Ship:) Tj ET
+BT /F1 9 Tf 1 0 0 1 200 672 Tm (Viking Kari) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 640 Tm (DESCRIPTION) Tj ET
+BT /F1 9 Tf 1 0 0 1 300 640 Tm (AMOUNT \(USD\)) Tj ET
+BT /F1 9 Tf 1 0 0 1 40 626 Tm (Cruise Fare) Tj ET
+BT /F1 9 Tf 1 0 0 1 330 626 Tm ($5,299.00) Tj ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000212 00000 n 
+0000000338 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+912
+%%EOF
