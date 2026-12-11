@@ -10,7 +10,7 @@ final class AuthController {
         return ['user' => Auth::publicUser($u), 'csrf' => Session::csrf()];
     }
     public static function logout(): array { $u = Auth::user(); if ($u) Audit::log((int)$u['id'], 'auth.logout', 'user', $u['id']); Session::destroy(); return ['ok' => true]; }
-    public static function me(): array { $u = Auth::require(); return ['user' => Auth::publicUser($u), 'csrf' => Session::csrf()]; }
+    public static function me(): array { $u = Auth::require(); return ['user' => Auth::publicUser($u) + ['avatarUrl' => DocumentController::avatarUrl((int)$u['id'])], 'csrf' => Session::csrf(), 'idleMinutes' => Session::idleMinutes()]; }
     /** Administrator-assisted recovery: works without email. Email delivery is added once the company SMTP mailbox is verified. */
     public static function createResetLink(array $p): array {
         $admin = Auth::require('staff.manage');

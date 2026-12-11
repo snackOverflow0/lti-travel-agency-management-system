@@ -1,0 +1,21 @@
+PASS 1. While importing: Confirm and Cancel disabled, progress shown
+      evidence: {"busy":"import","confirmDisabled":true,"cancelDisabled":true,"progress":"Importing booking 10092105…","side":" Email sending is not set up yet (Back office › Email setup). Scheduled emails wait until it is.\n\n No email address for Mr Robert Eric Delarosa: upload the gues"}
+PASS 1. Success message "Imported VK-… · trip created · automation not started"
+      evidence: "Imported VK-10092105-b38c · trip created · automation not started\nOK"
+PASS 1. The trip opens, the form is cleared, the Trips list has it (no reload)
+      evidence: {"pg":"trip","cur":"d48","files":0,"preview":false,"banner":"Imported VK-10092105-b38c · trip created · automation not started\nOK","inList":true}
+PASS 1. Exactly one trip created (second click ignored)
+      evidence: {"before":40,"after":41}
+PASS 1. Confirm with Schedule unticked, same PDFs within 60 s: "Already imported…", no second trip
+      evidence: {"pg":"trip","cur":"d48","banner":"Already imported a moment ago: VK-10092105-b38c. Nothing was imported twice.\nOK"}
+PASS 1. On an error: form kept, server error shown, Confirm usable again
+      evidence: {"pg":"stmt","files":2,"err":"Test: the sail date could not be read","text":true,"btn":false}
+PASS 3. Trip select defaults to "Create a new trip"; the archived trip is under "Archived (reopen)"
+      evidence: {"value":"0","selectedText":"Create a new trip","groups":["Archived (reopen): Reopen Paris & The Heart Of Normandy - Robert Delarosa (Archived, Jul 19 – 31, 2027)"]}
+PASS Settings › Maintenance › Remove test data card (owner)
+PASS Footer version LTI 1.11.47
+PASS Remove test data dialog: the list first + type DELETE (or "No test data found")
+      evidence: "No test data found"
+page errors: []
+
+10/10 passed

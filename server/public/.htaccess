@@ -2,40 +2,70 @@
 Options -Indexes
 DirectoryIndex index.html
 
-# --- HTTPS: enable ONLY after the SSL certificate is confirmed working on this domain ---
-# RewriteEngine On
-# RewriteCond %{HTTPS} !=on
-# RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+# --- Always use HTTPS (the site already has a working certificate). ---
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</IfModule>
 
 <IfModule mod_headers.c>
   Header always unset X-Powered-By
+  # Private back office: keep it out of search engines
+  Header always set X-Robots-Tag "noindex, nofollow, noarchive"
   Header always set X-Content-Type-Options "nosniff"
   Header always set X-Frame-Options "DENY"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
   Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
-  # 'unsafe-inline' is required by the approved Revision 27 frontend (inline handlers and styles). Everything else is same-origin only.
-  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
-  # Enable together with the HTTPS redirect above:
-  # Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
-  <FilesMatch "\.(html)$">
-    Header set Cache-Control "no-cache"
+  # 'unsafe-inline' is still required by the interface's inline event handlers. Everything else is same-origin only.
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cdn.tern.travel https://images.unsplash.com; frame-src 'self' https://player.vimeo.com https://www.youtube-nocookie.com https://www.youtube.com; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests"
+  Header always set Strict-Transport-Security "max-age=31536000" env=HTTPS
+
+  # Caching. index.html is never cached, so a new release shows up on the next page load in every browser.
+  # Every other front-end file has a content hash in its name (index-<hash>.js, lti-prototype-<hash>.js ...):
+  # a changed file always gets a new name, so those can be cached for a year without ever going stale.
+  # NEVER edit a hashed file in place on the server - rebuild the release instead.
+  <FilesMatch "\.html?$">
+    Header set Cache-Control "no-cache, must-revalidate"
   </FilesMatch>
-  <If "%{REQUEST_URI} =~ m#^/(.*/)?assets/#">
+  <If "%{REQUEST_URI} =~ m#/$#">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </If>
+  <If "%{REQUEST_URI} =~ m#/(assets|prototype)/#">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </If>
-  <If "%{REQUEST_URI} =~ m#/prototype/#">
-    Header set Cache-Control "no-cache"
-  </If>
+  <FilesMatch "^logo\.png$">
+    Header set Cache-Control "public, max-age=86400"
+  </FilesMatch>
+  # The client trip page is shown inside LTI's own Client portal screen, so LTI (same site only) may frame it.
+  <FilesMatch "^itinerary\.html$">
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cdn.tern.travel https://images.unsplash.com; frame-src 'self' https://player.vimeo.com https://www.youtube-nocookie.com https://www.youtube.com; font-src 'self' data:; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests"
+  </FilesMatch>
 </IfModule>
 
 # Never serve dotfiles, backups, source maps, logs, SQL, config or scripts from the web root.
 <FilesMatch "^\.">
   Require all denied
 </FilesMatch>
-<FilesMatch "\.(sql|log|ini|env|bak|old|orig|swp|sh|ps1|md|map|zip|tar|gz|json\.dist|lock)$">
+<FilesMatch "\.(sql|log|ini|env|bak|old|orig|swp|sh|ps1|md|map|zip|tar|gz|json\.dist|lock|example)$">
+  Require all denied
+</FilesMatch>
+# Numbered deploy backups (Workflow.php.bak1102, index.html.bak170, .bad111 ...) are never served either.
+<FilesMatch "\.(bak|bad|old|orig)[0-9]+$">
+  Require all denied
+</FilesMatch>
+<FilesMatch "^(probe|phpinfo|info|test)\.php$">
   Require all denied
 </FilesMatch>
 
+# Compress text responses (about 70% smaller JavaScript and CSS).
 <IfModule mod_deflate.c>
-  AddOutputFilterByType DEFLATE text/html text/css application/javascript text/javascript application/json image/svg+xml
+  AddOutputFilterByType DEFLATE text/html text/css text/plain application/javascript text/javascript application/json image/svg+xml
+</IfModule>
+<IfModule mod_mime.c>
+  AddType application/javascript .js
+  AddType font/woff2 .woff2
 </IfModule>

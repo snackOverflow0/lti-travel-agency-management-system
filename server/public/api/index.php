@@ -1,27 +1,92 @@
 <?php
 declare(strict_types=1);
+$LTI_T0 = microtime(true); $LTI_TS0 = $LTI_T0; $LTI_TS1 = $LTI_T0;
+const LTI_API_BUILD = '1.11.61';
 // Single API entry point. Application code lives OUTSIDE the web root (see DEPLOYMENT guide); LTI_APP_DIR overrides the default.
 // Shared hosting usually cannot set environment variables: api/app_path.php may return the private folder's absolute path.
 $appDir = getenv('LTI_APP_DIR') ?: (is_file(__DIR__ . '/app_path.php') ? (string)(require __DIR__ . '/app_path.php') : dirname(__DIR__, 2) . '/app');
 require $appDir . '/bootstrap.php';
 \LTI\Http::securityHeaders();
+/** Where each request's time goes, shown in the browser (F12 › Network › Timing) and logged when slow. */
+function lti_timing(string $path): void { global $LTI_T0, $LTI_TS0, $LTI_TS1; $start = $_SERVER['REQUEST_TIME_FLOAT'] ?? $LTI_T0; $now = microtime(true);
+    $pre = ($LTI_T0 - $start) * 1000; $sess = ($LTI_TS1 - $LTI_TS0) * 1000; $db = \LTI\Db::$ms; $tot = ($now - $start) * 1000; $app = max(0.0, $tot - $pre - $sess - $db);
+    header(sprintf('Server-Timing: startup;dur=%.1f;desc="PHP start", session;dur=%.1f, db;dur=%.1f;desc="%d queries", app;dur=%.1f, total;dur=%.1f', $pre, $sess, $db, \LTI\Db::$n, $app, $tot));
+    if ($tot > 3000) error_log(sprintf('[LTI] slow request %s total=%.0fms startup=%.0fms session=%.0fms db=%.0fms (%d queries) app=%.0fms', $path, $tot, $pre, $sess, $db, \LTI\Db::$n, $app)); }
 use LTI\{Http, HttpError, Idempotency, Router, Session};
-use LTI\Controllers\{AuthController, BookingController, ContactController, DocumentController, FormController, GroupController, ItineraryController, LibraryController, PortalController, StaffController, SupplierController, TripController, QuoteController, InvoiceController, PaymentController, PayableController, CommissionController, FinanceController, TaskController, EmailTemplateController, EmailController, OpsController, WorkflowController, CallController, CallbackController, DashboardController, SettingsController, AdminController};
+use LTI\Controllers\{AuthController, BookingController, ContactController, DocumentController, FormController, GroupController, ItineraryController, LibraryController, PortalController, StaffController, SupplierController, TripController, QuoteController, InvoiceController, PaymentController, PayableController, CommissionController, FinanceController, TaskController, EmailTemplateController, EmailController, OpsController, WorkflowController, CallController, CallbackController, DashboardController, SettingsController, AdminController, TeamController, ScheduleController, AnalyticsController, StatementController, CoverController};
 $dev = ($GLOBALS['LTI_CFG']['env'] ?? 'production') === 'development';
 try {
-    Session::start();
+    $LTI_TS0 = microtime(true); Session::start(); $LTI_TS1 = microtime(true);
     $method = $_SERVER['REQUEST_METHOD'];
     $path = '/' . trim((string)($_GET['r'] ?? preg_replace('#^.*?/api#', '', (string)parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH))), '/');
-    if (!in_array($method, ['GET', 'HEAD'], true) && !in_array($path, ['/auth/login', '/auth/reset'], true) && !preg_match('#^/public/forms/[a-f0-9]{32}/submit$#', $path) && $path !== '/cron/run') Session::checkCsrf();
+    if (!in_array($method, ['GET', 'HEAD'], true) && !in_array($path, ['/auth/login', '/auth/reset'], true) && !preg_match('#^/public/forms/[a-f0-9]{32}/submit$#', $path) && $path !== '/cron/run' && $path !== '/integrations/quo/webhook') Session::checkCsrf();
+    // Release the session lock at once: PHP otherwise makes one person's requests wait for each other. Only these change the session.
+    if (!in_array($path, ['/auth/login', '/auth/logout', '/auth/reset', '/auth/me'], true)) { Session::csrf(); session_write_close(); }
     $r = new Router();
     $r->add('POST', '/auth/login', function () { return AuthController::login(); });
     $r->add('POST', '/auth/logout', function () { return AuthController::logout(); });
     $r->add('GET', '/auth/me', function () { return AuthController::me(); });
     $r->add('POST', '/auth/reset', function () { return AuthController::resetPassword(); });
     $r->add('GET', '/staff', function () { return StaffController::list(); });
+    $r->add('PUT', '/staff/{id}', function ($p) { return StaffController::update($p); });
+    $r->add('POST', '/staff/{id}/password', function ($p) { return StaffController::setPassword($p); });
+    $r->add('GET', '/profile', function () { return StaffController::profile(); });
+    $r->add('PUT', '/profile', function () { return StaffController::updateProfile(); });
+    $r->add('POST', '/profile/password', function () { return StaffController::changeOwnPassword(); });
+    $r->add('GET', '/settings/advisor-share', function () { return \LTI\Controllers\SettingsController::advisorShare(); });
+    $r->add('PUT', '/settings/advisor-share', function () { return \LTI\Controllers\SettingsController::updateAdvisorShare(); });
+    $r->add('POST', '/profile/avatar', function () { return \LTI\Controllers\DocumentController::uploadAvatar(); });
+    $r->add('DELETE', '/profile/avatar', function () { return \LTI\Controllers\DocumentController::removeAvatar(); });
+    $r->add('GET', '/users/{id}/avatar', function ($p) { \LTI\Controllers\DocumentController::avatar($p); });
+    $r->add('GET', '/integrations/quo', function () { return \LTI\Controllers\IntegrationController::quo(); });
+    $r->add('PUT', '/integrations/quo', function () { return \LTI\Controllers\IntegrationController::updateQuo(); });
+    $r->add('POST', '/integrations/quo/test', function () { return \LTI\Controllers\IntegrationController::testQuo(); });
+    $r->add('POST', '/integrations/quo/webhook', function () { return \LTI\Controllers\IntegrationController::quoWebhook(); });
+    $r->add('GET', '/integrations/phonecom', function () { return \LTI\Controllers\IntegrationController::phonecom(); });
+    $r->add('PUT', '/integrations/phonecom', function () { return \LTI\Controllers\IntegrationController::updatePhonecom(); });
+    $r->add('POST', '/integrations/phonecom/test', function () { return \LTI\Controllers\IntegrationController::testPhonecom(); });
+    $r->add('POST', '/integrations/phonecom/sync', function () { return \LTI\Controllers\IntegrationController::syncPhonecomNow(); });
+    $r->add('GET', '/integrations/phonecom/extensions', function () { return \LTI\Controllers\IntegrationController::phonecomExtensions(); });
+    $r->add('POST', '/calls/dial', function () { return \LTI\Controllers\IntegrationController::dial(); });
+    $r->add('GET', '/integrations/travelinsured', function () { return \LTI\Controllers\IntegrationController::travelInsured(); });
+    $r->add('PUT', '/integrations/travelinsured', function () { return \LTI\Controllers\IntegrationController::updateTravelInsured(); });
+    $r->add('POST', '/integrations/travelinsured/test', function () { return \LTI\Controllers\IntegrationController::testTravelInsured(); });
+    $r->add('GET', '/trips/{id}/insurance/quote-input', function ($p) { return \LTI\Controllers\IntegrationController::quoteInput($p); });
+    $r->add('POST', '/trips/{id}/insurance/quote', function ($p) { return \LTI\Controllers\IntegrationController::quote($p); });
+    $r->add('GET', '/referrals', function () { return \LTI\Controllers\ReferralController::list(); });
+    // 1.11.0: accounting like Tern (Back office › Commission), per-advisor numbers, booking change history
+    $r->add('GET', '/accounting/statements', function () { return \LTI\Controllers\AccountingController::statements(); });
+    $r->add('POST', '/accounting/statements', function () { return \LTI\Controllers\AccountingController::createStatement(); });
+    $r->add('GET', '/accounting/statements/{id}', function ($p) { return \LTI\Controllers\AccountingController::statement($p); });
+    $r->add('PUT', '/accounting/statements/{id}', function ($p) { return \LTI\Controllers\AccountingController::updateStatement($p); });
+    $r->add('POST', '/accounting/statements/{id}/lines', function ($p) { return \LTI\Controllers\AccountingController::addLine($p); });
+    $r->add('POST', '/accounting/lines/{id}/claim', function ($p) { return \LTI\Controllers\AccountingController::claim($p); });
+    $r->add('POST', '/accounting/lines/{id}/unclaim', function ($p) { return \LTI\Controllers\AccountingController::unclaim($p); });
+    $r->add('POST', '/accounting/lines/{id}/delete', function ($p) { return \LTI\Controllers\AccountingController::deleteLine($p); });
+    $r->add('GET', '/accounting/unclaimed', function () { return \LTI\Controllers\AccountingController::unclaimed(); });
+    $r->add('POST', '/accounting/unclaimed/refresh', function () { return \LTI\Controllers\AccountingController::refreshSuggestions(); });
+    $r->add('GET', '/accounting/payouts', function () { return \LTI\Controllers\AccountingController::payouts(); });
+    $r->add('POST', '/accounting/adjustments', function () { return \LTI\Controllers\AccountingController::addAdjustment(); });
+    $r->add('PUT', '/accounting/adjustments/{id}', function ($p) { return \LTI\Controllers\AccountingController::setAdjustment($p); });
+    $r->add('GET', '/accounting/ready', function () { return \LTI\Controllers\AccountingController::ready(); });
+    $r->add('POST', '/accounting/pay', function () { return \LTI\Controllers\AccountingController::pay(); });
+    $r->add('GET', '/accounting/payout-statements', function () { return \LTI\Controllers\AccountingController::payoutStatements(); });
+    $r->add('GET', '/trips/{id}/summary', function ($p) { return \LTI\Controllers\AccountingController::tripSummary($p); });
+    $r->add('GET', '/trips/{id}/client-payments', function ($p) { return \LTI\Controllers\AccountingController::clientPayments($p); });
+    $r->add('GET', '/dashboard/advisors', function () { return \LTI\Controllers\AccountingController::advisors(); });
+    $r->add('GET', '/accounting/my-bookings', function () { return \LTI\Controllers\AccountingController::myBookings(); });
+    $r->add('GET', '/accounting/my-unclaimed', function () { return \LTI\Controllers\AccountingController::myUnclaimed(); });
+    $r->add('GET', '/bookings/{id}/changes', function ($p) { return \LTI\Controllers\BookingController::changes($p); });
+    $r->add('GET', '/contacts/{id}/referral', function ($p) { return \LTI\Controllers\ReferralController::get($p); });
+    $r->add('PUT', '/contacts/{id}/referral', function ($p) { return \LTI\Controllers\ReferralController::update($p); });
+    $r->add('GET', '/emails/{id}/attachments', function ($p) { return \LTI\Controllers\EmailAttachmentController::list($p); });
+    $r->add('POST', '/emails/{id}/attachments', function ($p) { return \LTI\Controllers\EmailAttachmentController::add($p); });
+    $r->add('DELETE', '/emails/{id}/attachments/{doc}', function ($p) { return \LTI\Controllers\EmailAttachmentController::remove($p); });
+    $r->add('POST', '/staff', function () { return StaffController::create(); });
     $r->add('PATCH', '/staff/{id}', function ($p) { return StaffController::setActive($p); });
     $r->add('POST', '/staff/{id}/reset-link', function ($p) { return AuthController::createResetLink($p); });
     $r->add('GET', '/contacts', function () { return ContactController::list(); });
+    $r->add('POST', '/contacts/lead-status-conversion', function () { return ContactController::leadConversion(); });
     $r->add('POST', '/contacts', function () { return ContactController::create(); });
     $r->add('GET', '/contacts/staff-options', function () { return ContactController::staffOptions(); });
     $r->add('GET', '/contacts/{id}', function ($p) { return ContactController::get($p); });
@@ -32,10 +97,27 @@ try {
     $r->add('POST', '/trips', function () { return TripController::create(); });
     $r->add('GET', '/trips/{id}', function ($p) { return TripController::get($p); });
     $r->add('PUT', '/trips/{id}', function ($p) { return TripController::update($p); });
+    $r->add('GET', '/contacts/{id}/collaborators', function ($p) { return TeamController::contactCollaborators($p); });
+    $r->add('POST', '/contacts/{id}/collaborators', function ($p) { return TeamController::addContactCollaborator($p); });
+    $r->add('DELETE', '/contacts/{id}/collaborators/{userId}', function ($p) { return TeamController::removeContactCollaborator($p); });
+    $r->add('POST', '/contacts/share-all', function ($p) { return TeamController::shareAllContacts(); });
+    $r->add('GET', '/notes', function ($p) { return TeamController::notes(); });
+    $r->add('POST', '/notes', function ($p) { return TeamController::addNote(); });
+    $r->add('DELETE', '/notes/{id}', function ($p) { return TeamController::deleteNote($p); });
+    $r->add('GET', '/history', function ($p) { return TeamController::activity(); }); // record history (the call timeline keeps /activity)
+    foreach (['templates', 'folders'] as $lt) { // the router's {placeholders} match numbers only, so one route per type
+        $r->add('GET', "/library/$lt/{id}/sharing", function ($p) use ($lt) { return TeamController::sharing($p + ['type' => $lt]); });
+        $r->add('PUT', "/library/$lt/{id}/sharing", function ($p) use ($lt) { return TeamController::setSharing($p + ['type' => $lt]); }); }
+    $r->add('GET', '/bookings/{id}/schedule', function ($p) { return ScheduleController::get($p); });
+    $r->add('PUT', '/bookings/{id}/schedule', function ($p) { return ScheduleController::set($p); });
+    $r->add('POST', '/schedule-lines/{id}/paid', function ($p) { return ScheduleController::paid($p); });
+    $r->add('GET', '/payment-schedule', function ($p) { return ScheduleController::upcoming(); });
+    $r->add('POST', '/trips/{id}/move-to-group', function ($p) { return TripController::moveToGroup($p); });
     $r->add('POST', '/trips/{id}/archive', function ($p) { return TripController::archive($p); });
     $r->add('POST', '/trips/{id}/restore', function ($p) { return TripController::archive($p, true); });
     $r->add('PUT', '/trips/{id}/travelers', function ($p) { return TripController::setTravelers($p); });
     $r->add('GET', '/trips/{id}/itinerary', function ($p) { return ItineraryController::get($p); });
+    $r->add('POST', '/trips/{id}/itinerary-pdf', function ($p) { return \LTI\ItineraryPdf::create($p); });
     $r->add('PUT', '/trips/{id}/itinerary', function ($p) { return ItineraryController::save($p); });
     $r->add('POST', '/trips/{id}/publish', function ($p) { return ItineraryController::publish($p); });
     $r->add('POST', '/trips/{id}/unpublish', function ($p) { return ItineraryController::unpublish($p); });
@@ -43,6 +125,8 @@ try {
     $r->add('POST', '/trips/{id}/comments', function ($p) { return ItineraryController::staffComment($p); });
     $r->add('GET', '/portal/trips', function () { return PortalController::list(); });
     $r->add('GET', '/portal/trips/{id}', function ($p) { return PortalController::get($p); });
+    $r->add('GET', '/portal/trips/{id}/photo-map', function ($p) { return PortalController::photoMap($p); });
+    $r->add('GET', '/portal/trips/{id}/photos/{doc}', function ($p) { PortalController::photo($p); return null; });
     $r->add('POST', '/portal/trips/{id}/select', function ($p) { return PortalController::select($p); });
     $r->add('POST', '/portal/trips/{id}/approve', function ($p) { return PortalController::approve($p); });
     $r->add('POST', '/portal/trips/{id}/request-changes', function ($p) { return PortalController::requestChanges($p); });
@@ -70,8 +154,11 @@ try {
     $r->add('POST', '/bookings', function ($p) { return BookingController::create(); });
     $r->add('GET', '/bookings/{id}', function ($p) { return BookingController::get($p); });
     $r->add('PUT', '/bookings/{id}', function ($p) { return BookingController::update($p); });
+    $r->add('PUT', '/bookings/{id}/commission', function ($p) { return \LTI\Controllers\BookingController::setCommission($p); });
     $r->add('PUT', '/bookings/{id}/travelers', function ($p) { return BookingController::setTravelers($p); });
     $r->add('POST', '/bookings/{id}/cancel', function ($p) { return BookingController::cancel($p); });
+    $r->add('POST', '/bookings/{id}/void', function ($p) { return BookingController::void($p); }); // 1.11.45 owner only
+    $r->add('POST', '/trips/{id}/delete', function ($p) { return TripController::hardDelete($p); });
     $r->add('GET', '/forms', function ($p) { return FormController::list(); });
     $r->add('POST', '/forms', function ($p) { return FormController::create(); });
     $r->add('GET', '/forms/{id}', function ($p) { return FormController::get($p); });
@@ -85,12 +172,23 @@ try {
     $r->add('GET', '/forms/{id}/submissions.csv', function ($p) { return FormController::exportCsv($p); });
     $r->add('PUT', '/form-submissions/{id}', function ($p) { return FormController::updateSubmission($p); });
     $r->add('GET', '/public/forms/{token}', function ($p) { return FormController::publicGet($p); });
+    // 1.11.3: public itinerary links (Copy link on the preview shows one itinerary only)
+    $r->add('GET', '/public/itineraries/{token}', function ($p) { return \LTI\Controllers\ShareController::publicGet($p); });
+    $r->add('GET', '/public/itineraries/{token}/photos/{id}', function ($p) { \LTI\Controllers\ShareController::publicPhoto($p); });
+    $r->add('GET', '/public/trips/{token}', function ($p) { return \LTI\Controllers\ShareController::publicTrip($p); });
+    $r->add('GET', '/public/trips/{token}/photos/{id}', function ($p) { \LTI\Controllers\ShareController::publicTripPhoto($p); });
+    $r->add('POST', '/trips/{id}/share-link', function ($p) { return \LTI\Controllers\ShareController::tripCreate($p); });
+    $r->add('POST', '/trips/{id}/share-link/revoke', function ($p) { return \LTI\Controllers\ShareController::tripRevoke($p); });
+    $r->add('POST', '/library/templates/{id}/share-link', function ($p) { return \LTI\Controllers\ShareController::create($p); });
+    $r->add('POST', '/library/templates/{id}/share-link/revoke', function ($p) { return \LTI\Controllers\ShareController::revoke($p); });
     $r->add('POST', '/public/forms/{token}/submit', function ($p) { return FormController::publicSubmit($p); });
     $r->add('GET', '/documents', function ($p) { return DocumentController::list(); });
     $r->add('POST', '/documents', function ($p) { return DocumentController::upload(); });
     $r->add('GET', '/documents/{id}', function ($p) { return DocumentController::get($p); });
     $r->add('PUT', '/documents/{id}', function ($p) { return DocumentController::update($p); });
     $r->add('POST', '/documents/{id}/archive', function ($p) { return DocumentController::archive($p); });
+    $r->add('POST', '/documents/from-url', function ($p) { return DocumentController::fromUrl(); });
+    $r->add('GET', '/library/photos/{id}/image', function ($p) { return DocumentController::libraryImage($p); });
     $r->add('GET', '/documents/{id}/download', function ($p) { return DocumentController::download($p); });
     $r->add('GET', '/portal/documents/{id}/download', function ($p) { return DocumentController::portalDownload($p); });
     $r->add('GET', '/library/folders', function ($p) { return LibraryController::folders(); });
@@ -99,6 +197,7 @@ try {
     $r->add('DELETE', '/library/folders/{id}', function ($p) { return LibraryController::deleteFolder($p); });
     $r->add('GET', '/library/templates', function ($p) { return LibraryController::list(); });
     $r->add('POST', '/library/templates', function ($p) { return LibraryController::create(); });
+    $r->add('POST', '/library/tern-videos', function ($p) { return LibraryController::copyTernVideos(); });
     $r->add('GET', '/library/templates/{id}', function ($p) { return LibraryController::get($p); });
     $r->add('PUT', '/library/templates/{id}', function ($p) { return LibraryController::update($p); });
     $r->add('POST', '/library/templates/{id}/duplicate', function ($p) { return LibraryController::duplicate($p); });
@@ -114,6 +213,13 @@ try {
     $r->add('POST', '/quotes/{id}/decision', function ($p) { return QuoteController::decide($p); });
     $r->add('POST', '/quotes/{id}/convert', function ($p) { return QuoteController::convert($p); });
     $r->add('POST', '/quotes/{id}/archive', function ($p) { return QuoteController::archive($p); });
+    // 1.11.20: invoicing set-up and commission invoices (Tern's Back office › Invoices and Commission invoices)
+    $r->add('GET', '/invoicing/settings', function () { return \LTI\Controllers\InvoicingController::settings(); });
+    $r->add('PUT', '/invoicing/payment-instructions', function () { return \LTI\Controllers\InvoicingController::savePaymentInstructions(); });
+    $r->add('PUT', '/invoicing/numbering', function () { return \LTI\Controllers\InvoicingController::saveNumbering(); });
+    $r->add('PUT', '/invoicing/commission-invoicing', function () { return \LTI\Controllers\InvoicingController::setCommissionInvoicing(); });
+    $r->add('GET', '/commission-invoices/bookings', function () { return \LTI\Controllers\InvoicingController::bookings(); });
+    $r->add('POST', '/commission-invoices', function () { return \LTI\Controllers\InvoicingController::createCommissionInvoice(); });
     $r->add('GET', '/invoices', function ($p) { return InvoiceController::list(); });
     $r->add('POST', '/invoices', function ($p) { return InvoiceController::create(); });
     $r->add('GET', '/invoices/{id}', function ($p) { return InvoiceController::get($p); });
@@ -138,6 +244,8 @@ try {
     $r->add('POST', '/commission-rules', function ($p) { return CommissionController::createRule(); });
     $r->add('PUT', '/commission-rules/{id}', function ($p) { return CommissionController::updateRule($p); });
     $r->add('POST', '/bookings/{id}/commission', function ($p) { return CommissionController::calculate($p); });
+    $r->add('GET', '/advisor-shares', function ($p) { return \LTI\AdvisorShares::list(); });
+    $r->add('PUT', '/advisor-shares/{id}', function ($p) { return \LTI\AdvisorShares::update($p); });
     $r->add('GET', '/commissions', function ($p) { return CommissionController::list(); });
     $r->add('GET', '/commissions/{id}', function ($p) { return CommissionController::get($p); });
     $r->add('POST', '/commissions/{id}/receipts', function ($p) { return CommissionController::receipt($p); });
@@ -166,20 +274,28 @@ try {
     $r->add('POST', '/tasks/{id}/archive', function ($p) { return TaskController::archive($p); });
     $r->add('POST', '/tasks/{id}/comments', function ($p) { return TaskController::comment($p); });
     $r->add('GET', '/email-templates/variables', function ($p) { return EmailTemplateController::variables(); });
+    $r->add('GET', '/email-templates/preview-default', function ($p) { return \LTI\Controllers\EmailTemplateController::previewDefault(); }); // 1.11.49
+    $r->add('GET', '/email-templates/check', function ($p) { return \LTI\Controllers\EmailTemplateController::check(); });
     $r->add('GET', '/email-templates', function ($p) { return EmailTemplateController::list(); });
     $r->add('POST', '/email-templates', function ($p) { return EmailTemplateController::create(); });
     $r->add('GET', '/email-templates/{id}', function ($p) { return EmailTemplateController::get($p); });
     $r->add('PUT', '/email-templates/{id}', function ($p) { return EmailTemplateController::update($p); });
     $r->add('POST', '/email-templates/{id}/duplicate', function ($p) { return EmailTemplateController::duplicate($p); });
     $r->add('POST', '/email-templates/{id}/archive', function ($p) { return EmailTemplateController::archive($p); });
+    $r->add('DELETE', '/email-templates/{id}', function ($p) { return EmailTemplateController::delete($p); }); // 1.11.57
     $r->add('POST', '/email-templates/{id}/preview', function ($p) { return EmailTemplateController::preview($p); });
     $r->add('GET', '/emails', function ($p) { return EmailController::list(); });
     $r->add('POST', '/emails', function ($p) { return EmailController::create(); });
     $r->add('GET', '/emails/{id}', function ($p) { return EmailController::get($p); });
     $r->add('PUT', '/emails/{id}', function ($p) { return EmailController::update($p); });
     $r->add('POST', '/emails/{id}/queue', function ($p) { return EmailController::queue($p); });
+    $r->add('POST', '/emails/{id}/duplicate', function ($p) { return EmailController::duplicate($p); }); // 1.11.48
     $r->add('POST', '/emails/{id}/cancel', function ($p) { return EmailController::cancel($p); });
+    $r->add('DELETE', '/emails/{id}', function ($p) { return \LTI\Controllers\EmailController::delete($p); });
+    $r->add('POST', '/emails/delete', function () { return \LTI\Controllers\EmailController::deleteMany(); });
     $r->add('POST', '/emails/{id}/resolve', function ($p) { return EmailController::resolve($p); });
+    $r->add('GET', '/workflows/folders', function ($p) { return WorkflowController::folders(); });
+    $r->add('PUT', '/workflows/folders', function ($p) { return WorkflowController::renameFolder(); });
     $r->add('GET', '/workflows/meta', function ($p) { return WorkflowController::meta(); });
     $r->add('GET', '/workflows', function ($p) { return WorkflowController::list(); });
     $r->add('POST', '/workflows', function ($p) { return WorkflowController::create(); });
@@ -194,6 +310,7 @@ try {
     $r->add('POST', '/workflow-executions/{id}/retry', function ($p) { return WorkflowController::retryExecution($p); });
     $r->add('GET', '/notifications', function ($p) { return OpsController::notifications(); });
     $r->add('POST', '/notifications/read-all', function ($p) { return OpsController::readAll(); });
+    $r->add('GET', '/notifications/{id}/item', function ($p) { return OpsController::notificationItem($p); });
     $r->add('POST', '/notifications/{id}/read', function ($p) { return OpsController::markNotification($p, 'read'); });
     $r->add('POST', '/notifications/{id}/unread', function ($p) { return OpsController::markNotification($p, 'unread'); });
     $r->add('POST', '/notifications/{id}/dismiss', function ($p) { return OpsController::markNotification($p, 'dismiss'); });
@@ -232,8 +349,43 @@ try {
     $r->add('POST', '/callbacks/{id}/complete', function ($p) { return CallbackController::setStatus($p, 'completed'); });
     $r->add('POST', '/callbacks/{id}/cancel', function ($p) { return CallbackController::setStatus($p, 'cancelled'); });
     $r->add('GET', '/dashboard', function ($p) { return DashboardController::get(); });
+    $r->add('GET', '/dashboard/analytics', function ($p) { return AnalyticsController::dashboard(); });
     $r->add('POST', '/library/import-revision27', function ($p) { return LibraryController::importRevision27(); });
     $r->add('GET', '/settings', function ($p) { return SettingsController::get(); });
+    $r->add('GET', '/trips/covers', function ($p) { return CoverController::list(); });
+    $r->add('GET', '/trips/{id}/photo-map', function ($p) { return CoverController::staffMap($p); });
+    $r->add('PUT', '/trips/{id}/cover', function ($p) { return CoverController::set($p); });
+    $r->add('GET', '/trips/{id}/automation', function ($p) { return WorkflowController::tripRuns($p); });
+    $r->add('POST', '/trips/{id}/automation/stop', function ($p) { return WorkflowController::tripStop($p); });
+    $r->add('PUT', '/statements/step-off', function () { return \LTI\Controllers\StatementController::stepOff(); });
+    $r->add('GET', '/statements/step-off', function () { \LTI\Auth::require('bookings.manage'); return ['off' => \LTI\AutomationSchedule::offKeys(), 'items' => \LTI\AutomationSchedule::offList()]; });
+    $r->add('POST', '/trips/{id}/automation/schedule', function ($p) { return WorkflowController::tripSchedule($p); });
+    $r->add('POST', '/trips/{id}/automation/fill-recipients', function ($p) { return WorkflowController::tripFillRecipients($p); }); // 1.11.45
+    $r->add('GET', '/library/photos/missing', function ($p) { return LibraryController::missingPhotos(); });
+    $r->add('PUT', '/library/photos/{id}/document', function ($p) { return LibraryController::relinkPhoto($p); });
+    $r->add('POST', '/statements/preview', function ($p) { return StatementController::preview(); });
+    $r->add('POST', '/statements/import', function ($p) { return StatementController::import(); });
+    $r->add('POST', '/statements/attach', function ($p) { return StatementController::attach(); });
+    $r->add('GET', '/admin/test-data', function ($p) { return \LTI\Controllers\MaintenanceController::list(); }); // 1.11.47 owner only
+    $r->add('POST', '/admin/test-data/remove', function ($p) { return \LTI\Controllers\MaintenanceController::remove(); });
+    $r->add('POST', '/admin/test-data/count', function ($p) { return \LTI\Controllers\MaintenanceController::count(); }); // 1.11.49
+    $r->add('POST', '/statements/credits/preview', function ($p) { return \LTI\Controllers\CreditsController::preview(); }); // 1.11.45
+    $r->add('POST', '/statements/credits/apply', function ($p) { return \LTI\Controllers\CreditsController::apply(); });
+    $r->add('GET', '/settings/credit-rules', function ($p) { return \LTI\Controllers\CreditsController::rules(); });
+    $r->add('PUT', '/settings/credit-rules', function ($p) { return \LTI\Controllers\CreditsController::saveRules(); });
+    $r->add('GET', '/trips/{id}/next-voyage', function ($p) { return \LTI\Controllers\NextVoyageController::get($p); });
+    $r->add('POST', '/trips/{id}/next-voyage', function ($p) { return \LTI\Controllers\NextVoyageController::save($p); });
+    $r->add('GET', '/settings/mail', function ($p) { return SettingsController::mail(); });
+    $r->add('PUT', '/settings/mail', function ($p) { return SettingsController::updateMail(); });
+    $r->add('POST', '/settings/mail/test', function ($p) { return SettingsController::testMail(); });
+    $r->add('GET', '/settings/imap', function ($p) { return SettingsController::imap(); });
+    $r->add('PUT', '/settings/imap', function ($p) { return SettingsController::updateImap(); });
+    $r->add('POST', '/settings/imap/test', function ($p) { return SettingsController::testImap(); });
+    $r->add('GET', '/settings/calendar', function ($p) { return SettingsController::calendar(); });
+    $r->add('PUT', '/settings/calendar/app', function ($p) { return SettingsController::updateCalendarApp(); });
+    $r->add('POST', '/settings/calendar/disconnect', function ($p) { return SettingsController::calendarDisconnect(); });
+    $r->add('GET', '/integrations/calendar/connect', function ($p) { SettingsController::calendarConnect(); return []; });
+    $r->add('GET', '/integrations/calendar/callback', function ($p) { \LTI\CalendarSync::callback(); return []; });
     $r->add('PUT', '/settings/{section}', function ($p) { return SettingsController::update($p); });
     $r->add('GET', '/portal/terms', function ($p) { return SettingsController::portalTerms(); });
     $r->add('GET', '/admin/tags', function ($p) { return AdminController::tags(); });
@@ -245,15 +397,44 @@ try {
     $r->add('GET', '/travelers', function ($p) { return AdminController::travelers(); });
     $r->add('POST', '/support-requests', function ($p) { return AdminController::supportRequest(); });
     $r->add('POST', '/admin/import-revision27-settings', function ($p) { return AdminController::importSettings(); });
-    $r->add('GET', '/health', function () { return ['ok' => true]; });
+    $r->add('POST', '/admin/import-revision27-automations', function ($p) { return AdminController::importAutomations(); });
+    $r->add('POST', '/admin/remove-revision27-samples', function ($p) { return AdminController::removeSamples(); });
+    $r->add('POST', '/scheduler/tick', function () { return \LTI\WebCron::tick(); });
+    $r->add('POST', '/admin/tern-workflows', function () { return AdminController::ternWorkflows(); });
+    $r->add('POST', '/admin/import-rows', function () { return AdminController::importRows(); });
+    $r->add('POST', '/admin/import-tern-data', function () { return AdminController::importTern(); });
+    $r->add('GET', '/system/check', function () { return AdminController::systemCheck(); });
+    $r->add('POST', '/system/update-database', function () { return AdminController::updateDatabase(); });
+    $r->add('GET', '/system/timing', function () { return AdminController::timing(); });
+    // Startup data in ONE request: the same routes, controllers and permission checks, run inside a single request.
+    $r->add('GET', '/bootstrap', function () use ($r) { \LTI\Auth::require();
+        $allowed = ['/contacts/staff-options', '/calls/capability', '/call-dispositions', '/trips', '/suppliers', '/bookings', '/documents', '/notifications', '/dashboard', '/dashboard/analytics', '/finance/dashboard', '/groups', '/forms', '/library/folders', '/settings'];
+        $want = $_GET['p'] ?? []; $want = is_array($want) ? array_slice(array_values(array_unique(array_map('strval', $want))), 0, 20) : []; $saved = $_GET; $out = [];
+        foreach ($want as $full) { $pp = (string)parse_url($full, PHP_URL_PATH); if (!in_array($pp, $allowed, true)) { $out[$full] = ['status' => 400, 'error' => 'Not available in bootstrap']; continue; }
+            $q = []; parse_str((string)parse_url($full, PHP_URL_QUERY), $q); $_GET = $q;
+            try { $out[$full] = ['status' => 200, 'data' => $r->dispatch('GET', $pp)]; }
+            catch (HttpError $e) { $out[$full] = ['status' => $e->getCode(), 'error' => $e->getMessage(), 'fields' => (object)$e->fields]; }
+            catch (\Throwable $e) { error_log('[LTI] bootstrap ' . $pp . ' ' . $e); $out[$full] = ['status' => 500, 'error' => 'Unexpected server error']; } }
+        $_GET = $saved; return ['results' => $out]; });
+    $r->add('GET', '/health', function () { $v = is_file(LTI_APP . '/VERSION') ? trim((string)file_get_contents(LTI_APP . '/VERSION')) : 'development'; $api = LTI_API_BUILD === '__LTI_API_BU' . 'ILD__' ? 'development' : LTI_API_BUILD;
+        // 1.11.44: which frontend the live index.html really serves, and whether its files are on the server (so a half-finished upload shows here)
+        $root = dirname(__DIR__); $h = is_file("$root/index.html") ? (string)file_get_contents("$root/index.html") : ''; $fe = preg_match('~<meta name="lti-build" content="([^"]+)"~', $h, $mv) ? $mv[1] : 'unknown (index.html is older than 1.11.44)';
+        $files = []; if (preg_match('~assets/(index-[0-9a-f]+\.js)~', $h, $mi)) { $files[$mi[1]] = is_file("$root/assets/" . $mi[1]);
+            if ($files[$mi[1]] && preg_match('~\./assets/(lti-live-[0-9a-f]+\.js)~', (string)file_get_contents("$root/assets/" . $mi[1]), $ml)) $files[$ml[1]] = is_file("$root/assets/" . $ml[1]); }
+        $ok = $fe === $v && $api === $v && $files && !in_array(false, $files, true) && count($files) === 2;
+        return ['ok' => true, 'version' => $v, 'api' => $api, 'frontend' => $fe, 'assets' => $files, 'allMatch' => $ok]; });
     $replayCode = null;
-    if ($method === 'POST') { [$out, $replayCode] = Idempotency::run($path, function () use ($r, $method, $path) { return $r->dispatch($method, $path); }); }
+    if (in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true) && strpos($path, '/auth/') !== 0 && strpos($path, '/public/') !== 0 && $path !== '/cron/run' && $path !== '/integrations/quo/webhook') { /* a timed-out save retried with the same Idempotency-Key gets the stored result instead of running twice */ [$out, $replayCode] = Idempotency::run($path, function () use ($r, $method, $path) { return $r->dispatch($method, $path); }); }
     else $out = $r->dispatch($method, $path);
     if ($replayCode !== null) header('Idempotent-Replay: true');
-    Http::json($out, $replayCode !== null ? 200 : (($method === 'POST' && in_array($path, ['/contacts', '/trips', '/groups', '/suppliers', '/bookings', '/forms', '/documents', '/library/folders', '/library/templates', '/quotes', '/invoices', '/payments', '/payables', '/commission-rules', '/finance/rates', '/finance/tax-rates', '/tasks', '/email-templates', '/emails', '/workflows', '/followups', '/calls', '/callbacks', '/support-requests'], true)) ? 201 : 200));
+    lti_timing($path);
+    Http::json($out, $replayCode !== null ? 200 : (($method === 'POST' && in_array($path, ['/contacts', '/trips', '/groups', '/suppliers', '/bookings', '/forms', '/documents', '/library/folders', '/library/templates', '/quotes', '/invoices', '/payments', '/payables', '/commission-rules', '/finance/rates', '/finance/tax-rates', '/tasks', '/email-templates', '/emails', '/workflows', '/followups', '/calls', '/callbacks', '/support-requests', '/staff'], true)) ? 201 : 200));
 } catch (HttpError $e) {
+    lti_timing($path ?? '');
     Http::json(['error' => $e->getMessage(), 'fields' => (object)$e->fields], $e->getCode());
 } catch (Throwable $e) {
-    error_log('[LTI] ' . $e);
-    Http::json(['error' => $dev ? $e->getMessage() : 'Unexpected server error'], 500);
+    $ref = bin2hex(random_bytes(4)); error_log('[LTI] ref=' . $ref . ' ' . $e);
+    $admin = false; try { $cu = \LTI\Auth::user(); $admin = $cu !== null && in_array($cu['role'] ?? '', ['owner', 'admin'], true); } catch (\Throwable $x) { /* the database itself may be the problem */ }
+    lti_timing($path ?? '');
+    Http::json(['error' => 'Unexpected server error (reference ' . $ref . ')', 'ref' => $ref] + (($dev || $admin) ? ['detail' => get_class($e) . ': ' . $e->getMessage()] : []), 500);
 }

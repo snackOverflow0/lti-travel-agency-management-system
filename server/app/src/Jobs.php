@@ -12,16 +12,20 @@ final class Jobs {
         $r = $dedupe ? Db::one('SELECT id FROM scheduled_jobs WHERE dedupe_key=?', [$dedupe]) : null; return $r ? (int)$r['id'] : null;
     }
     public static function claim(string $worker, int $leaseSeconds = 120): ?array {
-        $n = Db::exec("UPDATE scheduled_jobs SET status='running', locked_by=?, locked_until=UTC_TIMESTAMP() + INTERVAL ? SECOND, attempts=attempts+1, started_at=UTC_TIMESTAMP(), updated_at=UTC_TIMESTAMP()
-                       WHERE status='pending' AND run_at <= UTC_TIMESTAMP() ORDER BY run_at, id LIMIT 1", [$worker, $leaseSeconds]);
-        if (!$n) return null;
-        return Db::one("SELECT * FROM scheduled_jobs WHERE status='running' AND locked_by=? ORDER BY updated_at DESC, id DESC LIMIT 1", [$worker]);
+        // Pick the next due job by id, then take it only if it is still pending. No reliance on LAST_INSERT_ID or on re-reading by worker name,
+        // so the row that is processed is always exactly the row that was claimed.
+        for ($try = 0; $try < 5; $try++) {
+            $c = Db::one("SELECT id FROM scheduled_jobs WHERE status='pending' AND run_at <= UTC_TIMESTAMP() ORDER BY run_at, id LIMIT 1"); if (!$c) return null;
+            $n = Db::exec("UPDATE scheduled_jobs SET status='running', locked_by=?, locked_until=UTC_TIMESTAMP() + INTERVAL ? SECOND, attempts=attempts+1, started_at=UTC_TIMESTAMP(), updated_at=UTC_TIMESTAMP() WHERE id=? AND status='pending'", [mb_substr($worker, 0, 60), $leaseSeconds, (int)$c['id']]);
+            if ($n === 1) return Db::one('SELECT * FROM scheduled_jobs WHERE id=?', [(int)$c['id']]);
+        }
+        return null;
     }
     private static function log(array $j, string $result, ?string $msg): void {
         Db::exec('INSERT INTO job_execution_logs (job_id, attempt, worker, started_at, finished_at, result, message) VALUES (?,?,?,?,UTC_TIMESTAMP(),?,?)', [$j['id'], $j['attempts'], $j['locked_by'], $j['started_at'], $result, $msg === null ? null : mb_substr($msg, 0, 255)]);
     }
     public static function complete(array $j, ?string $msg = null): void {
-        Db::exec("UPDATE scheduled_jobs SET status='completed', finished_at=UTC_TIMESTAMP(), locked_by=NULL, locked_until=NULL, last_error=NULL, updated_at=UTC_TIMESTAMP() WHERE id=? AND locked_by=?", [$j['id'], $j['locked_by']]);
+        Db::exec("UPDATE scheduled_jobs SET status='completed', finished_at=UTC_TIMESTAMP(), locked_by=NULL, locked_until=NULL, last_error=NULL, updated_at=UTC_TIMESTAMP() WHERE id=? AND status='running'", [$j['id']]);
         self::log($j, 'completed', $msg);
     }
     /** Retry with exponential back-off while attempts remain; otherwise fail and flag for review. */
@@ -55,7 +59,7 @@ final class Jobs {
     /** Remove anything that looks like a secret before it reaches logs or API responses. */
     public static function redact(string $s): string {
         $s = preg_replace('/(password|passwd|pwd|secret|token|authorization|auth)\s*[:=]\s*\S+/i', '$1=[redacted]', $s);
-        $cfg = $GLOBALS['LTI_CFG']['mail'] ?? []; foreach (['password', 'username'] as $k) if (!empty($cfg[$k]) && strlen((string)$cfg[$k]) >= 4) $s = str_replace((string)$cfg[$k], '[redacted]', $s);
+        $cfg = $GLOBALS['LTI_CFG']['mail'] ?? []; if (class_exists(Mailer::class, false)) { try { $cfg = Mailer::cfg(); } catch (\Throwable $e) {} } foreach (['password', 'username'] as $k) if (!empty($cfg[$k]) && strlen((string)$cfg[$k]) >= 4) $s = str_replace((string)$cfg[$k], '[redacted]', $s);
         return mb_substr($s, 0, 500);
     }
 }

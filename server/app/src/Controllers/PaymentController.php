@@ -14,12 +14,12 @@ final class PaymentController {
             'refunds' => array_map(function ($x) use ($r) { return ['id' => (int)$x['id'], 'amount' => Money::show($x['amount'], $r['currency']), 'refundedOn' => $x['refunded_on'], 'method' => $x['method'], 'reference' => $x['reference'], 'reason' => $x['reason']]; }, $ref)];
     }
     private static function find(array $u, int $id, bool $lock = false): array {
-        [$w, $p] = FinDoc::scopeSql($u, 'i');
+        [$w, $p] = InvoiceController::scope($u);
         $r = Db::one("SELECT p.*, i.number invoice_number FROM payments p JOIN invoices i ON i.id=p.invoice_id WHERE p.id=? AND $w" . ($lock ? ' FOR UPDATE' : ''), array_merge([$id], $p));
         if (!$r) throw new HttpError(404, 'Payment not found'); return $r;
     }
     public static function list(): array {
-        $u = Auth::require('finance.view'); [$w, $p] = FinDoc::scopeSql($u, 'i'); $where = [$w];
+        $u = Auth::require('finance.view'); [$w, $p] = InvoiceController::scope($u); $where = [$w];
         foreach (['invoiceId' => 'p.invoice_id', 'contactId' => 'p.contact_id', 'tripId' => 'p.trip_id'] as $k => $c) if (($v = (int)($_GET[$k] ?? 0)) > 0) { $where[] = "$c=?"; $p[] = $v; }
         if (($s = (string)($_GET['status'] ?? '')) !== '') { Validate::enum(['s' => $s], 's', ['recorded', 'reversed']); $where[] = 'p.status=?'; $p[] = $s; }
         if (($f = Validate::date($_GET, 'from'))) { $where[] = 'p.received_on>=?'; $p[] = $f; } if (($t = Validate::date($_GET, 'to'))) { $where[] = 'p.received_on<=?'; $p[] = $t; }
@@ -40,9 +40,11 @@ final class PaymentController {
             $id = Db::insert("INSERT INTO payments (invoice_id, contact_id, trip_id, amount, currency, method, reference, received_on, notes, status, verification, idempotency_key, recorded_by, created_at) VALUES (?,?,?,?,?,?,?,?,?,'recorded','unverified',?,?,UTC_TIMESTAMP())",
                 [$inv['id'], $inv['contact_id'], $inv['trip_id'], Money::fmt($amt, $m), $ccy, $method, $refNo, $on, Validate::str($d, 'notes', 255), $idem, (int)$u['id']]);
             $after = FinDoc::refreshInvoice((int)$inv['id']);
+            InvoicingController::onPayment($inv, $id, Money::fmt($amt, $m), $on, $method, (int)$u['id']); // 1.11.20: a commission invoice payment is commission received
             Events::emit('payment.recorded', 'payment', $id, (int)$u['id'], 'Payment recorded against ' . $inv['number'], ['invoiceId' => (int)$inv['id']]); if ($inv['contact_id']) Events::activity('contact', (int)$inv['contact_id'], 'payment.recorded', (int)$u['id'], 'Payment recorded against ' . $inv['number']);
             FinAudit::log((int)$u['id'], 'payment.recorded', 'payment', $id, ['invoiceBalance' => $inv['balance']], ['amount' => Money::fmt($amt, $m), 'currency' => $ccy, 'invoiceId' => (int)$inv['id'], 'invoiceBalance' => $after['balance'], 'invoiceStatus' => $after['status']]);
             return $id; });
+        try { \LTI\AutomationSchedule::reconcileInvoice((int)$d['invoiceId'], (int)$u['id']); } catch (\Throwable $e0) { } /* 1.11.60: reminders no longer needed are skipped */ 
         return ['payment' => self::out(self::find($u, $id)), 'invoice' => InvoiceController::get(['id' => (int)$d['invoiceId']])['invoice']];
     }
     public static function reverse(array $pa): array {
@@ -51,7 +53,8 @@ final class PaymentController {
             if (Db::one('SELECT id FROM refunds WHERE payment_id=? LIMIT 1', [$p['id']])) throw new HttpError(409, 'This payment has refunds recorded; it cannot also be reversed');
             InvoiceController::find($u, (int)$p['invoice_id'], true);
             Db::exec("UPDATE payments SET status='reversed', reversed_at=UTC_TIMESTAMP(), reversed_by=?, reversal_reason=? WHERE id=?", [(int)$u['id'], $reason, $p['id']]);
-            $after = FinDoc::refreshInvoice((int)$p['invoice_id']); FinAudit::log((int)$u['id'], 'payment.reversed', 'payment', (int)$p['id'], ['status' => 'recorded', 'amount' => $p['amount']], ['status' => 'reversed', 'invoiceBalance' => $after['balance']], $reason); return $p; });
+            $after = FinDoc::refreshInvoice((int)$p['invoice_id']); InvoicingController::onPaymentReversed($p, (int)$u['id']); FinAudit::log((int)$u['id'], 'payment.reversed', 'payment', (int)$p['id'], ['status' => 'recorded', 'amount' => $p['amount']], ['status' => 'reversed', 'invoiceBalance' => $after['balance']], $reason); return $p; });
+        try { \LTI\AutomationSchedule::reconcileInvoice((int)$p['invoice_id'], (int)$u['id']); } catch (\Throwable $e0) { } /* 1.11.60: reminders no longer needed are skipped */ 
         return ['payment' => self::out(self::find($u, (int)$p['id'])), 'invoice' => InvoiceController::get(['id' => (int)$p['invoice_id']])['invoice']];
     }
     public static function verify(array $pa): array {
@@ -70,6 +73,7 @@ final class PaymentController {
             $method = Validate::enum($d, 'method', self::METHODS, $p['method']);
             $rid = Db::insert('INSERT INTO refunds (payment_id, amount, refunded_on, method, reference, reason, idempotency_key, recorded_by, created_at) VALUES (?,?,?,?,?,?,?,?,UTC_TIMESTAMP())', [$p['id'], Money::fmt($amt, $m), Validate::date($d, 'refundedOn') ?: gmdate('Y-m-d'), $method, Validate::str($d, 'reference', 100), $reason, $idem, (int)$u['id']]);
             $after = FinDoc::refreshInvoice((int)$p['invoice_id']); FinAudit::log((int)$u['id'], 'payment.refunded', 'payment', (int)$p['id'], null, ['refundId' => $rid, 'amount' => Money::fmt($amt, $m), 'invoiceBalance' => $after['balance']], $reason); return $p; });
+        try { \LTI\AutomationSchedule::reconcileInvoice((int)$p['invoice_id'], (int)$u['id']); } catch (\Throwable $e0) { } /* 1.11.60: reminders no longer needed are skipped */ 
         return ['payment' => self::out(self::find($u, (int)$p['id'])), 'invoice' => InvoiceController::get(['id' => (int)$p['invoice_id']])['invoice']];
     }
 }

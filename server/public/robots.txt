@@ -1,0 +1,3 @@
+# LTI Advisor is a private back office.
+User-agent: *
+Disallow: /

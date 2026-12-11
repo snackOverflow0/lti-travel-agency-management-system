@@ -1,0 +1,152 @@
+### fin.py
+PASS Setup: TEST booking 99992105 imported unpaid (paid 5,000 of 11,462.08)
+      evidence: {"summary": {"value": "11462.08", "paid": "5000.00", "balance": "6462.08"}, "booking": {"paid": 5000, "balanceDue": 6462.08}}
+PASS Invoice: create a draft linked to the trip and booking
+PASS Invoice: edit the draft (amount 6,462.08)
+PASS Invoice: issue it (gets a real number)
+PASS Invoice: printable page / PDF opens with the number, line and total, no "$$"
+      evidence: {"status": 200, "has_num": true, "dd": false}
+PASS Invoice: printable page has no "$$" / "USD $"
+      evidence: []
+PASS Trip: invoice listed with its balance
+      evidence: [["INV-2026-0013", "6462.08"]]
+PASS Template with the invoice: [Invoice number] and [Invoice balance] render, no "$$"
+      evidence: Invoice INV-2026-0013 balance $6,462.08 / due $6,462.08
+PASS Template on the trip (no invoice picked): uses the trip's open invoice
+      evidence: {"text": "Invoice INV-2026-0013 balance $6,462.08", "missing": []}
+PASS Payment: record 2,000 against the invoice
+PASS Invoice balance drops to 4,462.08, status Partially paid
+      evidence: {"bal": "4462.08", "st": "partially_paid"}
+PASS Booking balance due drops by the payment (6,462.08 → 4,462.08)
+      evidence: {"paid": 7000, "balanceDue": 4462.08, "paidSource": "statement + payments"}
+PASS Trip "Paid" goes up by the payment (5,000 → 7,000) and balance follows
+      evidence: {"value": "11462.08", "paid": "7000.00", "balance": "4462.08"}
+PASS [Balance due] and [Invoice balance] show the new balance (4,462.08), one "$" only
+      evidence: Final Payment Due: $4,462.08. Invoice balance: $4,462.08.
+PASS No double "$" in invoice / trip / booking data
+
+15/15 passed
+### comm.py
+PASS Agency statement: expected commission = statement (18% of 4,799 + 5% of 1,049 per guest = 1,832.54)
+      evidence: {"booking": 1832.54, "18/5 calc": 1832.54}
+PASS Advisor / agency split adds up (default 50/50)
+      evidence: {"advisorSharePct": 50, "advisorShareAmount": 916.27, "agencyShareAmount": 916.27}
+PASS Trip overview: Expected commission and advisor share match the booking
+      evidence: {"commissionExpected": "1832.54", "advisorShare": "916.27", "advisorSharePct": 50}
+PASS Guest copy without a commission line: 18% cruise + 5% air + 12% add-ons (= 1952.54)
+      evidence: {"booking": 1952.54, "expected": 1952.54}
+PASS Commission invoices: the TEST booking is listed with what is still owed
+      evidence: [{"id": 316, "confirmationNumber": "99992105", "reference": "VK-99992105", "supplierId": 1, "supplierName": "Viking River Cruises", "tripId": 169, "tripName": "Paris & The Heart Of Normandy - Robert Testrosa", "clientName": "Robert Testrosa", "agentName": "Chloe Sy", "startDate": "2027-07-21", "endDate": "2027-07-28", "currency": "USD", "expected": "1832.54", "received": "0.00", "invoiced": "0.00", "due": "1832.54", "canInvoice": true}]
+PASS Commission invoice: created and issued to the supplier for 1,832.54
+PASS Commission invoice payment (1,000) recorded
+PASS Trip: commission received 1,000; client Paid / balance NOT changed by the commission payment
+      evidence: {"received": "1000.00", "booking paid before": 11462.08, "after": 11462.08, "trip bookings": 2}
+PASS Commission record: expected 1,832.54, received 1,000
+      evidence: [{"id": 132, "bookingId": 316, "bookingRef": "VK-99992105", "tripName": "Paris & The Heart Of Normandy - Robert Testrosa", "travelDate": "2027-07-21", "supplierId": 1, "supplierName": "Viking River Cruises", "advisorId": 1, "advisorName": "Chloe Sy", "currency": "USD", "basis": "flat", "rateValue": "1832.5400", "baseAmount": "11462.08", "isOverride": false, "agencyExpected": "1832.54", "agencyAdjustments": "0.00", "agencyReceived": "1000.00", "advisorSharePct": "50.0000", "advisorAmount": "916.2
+PASS Commission page: TEST bookings show est. commission and received (partial)
+      evidence: {"b1": [{"id": 316, "tripId": 169, "bookingName": "Paris & The Heart Of Normandy - Robert Testrosa", "category": "cruise", "supplierName": "Viking River Cruises", "client": "Robert Testrosa", "startDate": "2027-07-21", "endDate": "2027-07-28", "confirmationNumber": "99992105", "estCommission": "1832.54", "received": "1000.00", "expectedOn": null, "bookedOn": "2026-09-02", "currency": "USD", "status": "partial"}], "b2": [{"id": 317, "tripId": 169, "bookingName": "Paris & The Heart Of Normandy - R
+PASS Commission page total = sum of the bookings (owner)
+      evidence: {"page": 3785.08, "db": 3785.08}
+PASS Commission invoice: refuses to invoice more than is still owed
+      evidence: {"error":"Please correct the highlighted fields","fields":{"amount":"Nothing is owed on this booking: the expected commission is already received or invoiced"}}
+
+12/12 passed
+### client.py
+PASS Publish the TEST trip
+PASS Trip link opens with no sign-in
+      evidence: {"status": 200, "title": "Paris & The Heart Of Normandy - Robert Testrosa"}
+PASS Link shows the trip dates
+      evidence: {"startDate": "2027-07-19", "endDate": "2027-07-31"}
+PASS Link shows the travelers (Robert and Suzanne Testrosa)
+      evidence: {"link": ["Robert Testrosa", "Suzanne Testrosa"], "trip": ["Robert Testrosa", "Suzanne Testrosa"]}
+PASS Link shows the itinerary days (13, dated from the trip start)
+      evidence: {"days": 13, "first": "2027-07-19"}
+PASS itinerary.html loads without sign-in
+      evidence: 200
+PASS Link for Limited travelers opens with no sign-in, same trip, dates and travelers
+      evidence: {"status": 200}
+PASS Link for Limited travelers: no prices, totals or payments (Pricing tab hidden)
+      evidence: {"pricingHidden": true, "bookings": [], "total": "0.00"}
+PASS Full client link is a different link and still shows Pricing (for the primary traveler)
+      evidence: {"bookings": 2}
+PASS Neither link shows payments, balances or confirmation numbers
+PASS Client page hides the Pricing tab when the link is for Limited travelers
+
+11/11 passed
+### nonviking.py
+PASS + Trip and + Booking with another supplier (TEST Azamara)
+PASS No automation emails until a folder is chosen
+      evidence: {"folder": ""}
+PASS Scheduling without a folder explains what to choose
+      evidence: {"error":"Choose the automation emails first: Rivers, Oceans or Expeditions (trip › Automation, or the RIVERS / OCEANS / EXPEDITIONS tag)","fields":{}}
+PASS Folder choice: Oceans picked for the trip
+      evidence: {"put": 200, "folder": "OCEANS"}
+PASS Schedule Oceans emails
+      evidence: {"ok":true,"folder":"OCEANS","to":"chloe+t53@example.com","result":{"queued":15,"drafts":0,"tasks":3,"skipped":3,"updated":0,"kept":0,"notices":2,"held":1,"removed":0}}
+PASS No Viking-only emails or Viking text in any email (18 emails)
+      evidence: []
+PASS Every email renders with no blanks ([…], (…), {{…}})
+      evidence: {}
+PASS Emails are scheduled (Queued), none waiting as drafts for missing data (Next Voyage waits for picks)
+      evidence: []
+PASS Booking confirmation: no Viking terms / statement attached
+      evidence: {"attachments": []}
+PASS No double "$" in any email
+
+10/10 passed
+### report.py
+PASS Dashboard: booked sales and number of bookings (this year) match the bookings
+      evidence: {"dashboard": [1031924.16, 4], "bookings": [1031924.16, 4]}
+PASS Dashboard: commission on sales matches the bookings
+      evidence: {"dashboard": 3785.08, "bookings": 3785.08}
+PASS Dashboard: commission received matches the receipts
+      evidence: {"dashboard": 1000, "receipts": 1000.0}
+PASS Advisors table: total sold, bookings and balance match the bookings
+      evidence: {"advisors": [1031924.16, 4, 1009000.0], "bookings": [1031924.16, 4, 1009000.0]}
+PASS Bookings report: only bookings on trips that exist (no deleted trips)
+      evidence: []
+PASS Setup: TEST bookings are counted before removal
+      evidence: ["316", "317", "318"]
+PASS Remove test data runs
+      evidence: {"removed":{"emails":40,"documents":0,"payments":1,"invoices":1,"tasks":10,"bookings":3,"trips":3,"contacts":1,"files":0},"trips":[168,169,170],"bookings":[316,317,318],"contacts":[77]}
+PASS After removal: dashboard booked sales drop to the remaining bookings
+      evidence: {"before": 1031924.16, "after": 1000000, "bookings now": 1000000.0}
+PASS After removal: commission received no longer counts TEST receipts
+      evidence: {"before": 1000, "after": 0}
+PASS After removal: open invoices no longer include TEST invoices
+      evidence: {"before": 832.54, "after": 0}
+PASS After removal: advisors table matches the remaining bookings
+      evidence: {"advisors": [1000000.0, 1], "bookings": [1000000.0, 1]}
+PASS After removal: no TEST / Testrosa trips in Upcoming or in the bookings report
+      evidence: {"upcoming": ["Rhine Getaway - Thomas Bailey"]}
+PASS "Delete trip": its booking stops counting on the dashboard and in reports
+      evidence: {"with": 1001234.0, "after delete": 1000000.0}
+
+13/13 passed
+### api53nv.py
+PASS Save and schedule OK
+PASS Stored body has the idea (name, dates, photo/link), no placeholder
+PASS Email dialog / preview shows the idea, no placeholder
+
+Welcome home again. I hope you are settling back in and still smiling about your Paris & The Heart Of Normandy.
+
+While it is all still fresh, here are a few voyages I think you would enj
+PASS Resend copy carries the idea, no placeholder
+PASS Queue for sending the Resend copy works (no "Replace the Next Voyage Ideas")
+PASS Changing the picks rewrites the body (new idea in, old idea out) in DB and dialog
+PASS An older Resend copy with the placeholder is filled when queued
+PASS Picks saved before this release still fill the email (rebuilt from the Library)
+
+Welcome home again. I hope you are settling back in and still smiling about your Paris & The Heart Of Normandy.
+
+While it is all still f
+
+8/8 passed
+### ui53nv.js
+PASS Before: banner waiting for picks
+PASS Stopped: banner updates to "Cancelled (stopped)" without a reload
+PASS After picking: the email text has the itinerary, no "[Next Voyage Ideas: your advisor…]"
+PASS Banner: Ready to go
+PASS No page errors
+
+5/5 passed

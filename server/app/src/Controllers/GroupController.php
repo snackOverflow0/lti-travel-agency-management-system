@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 namespace LTI\Controllers;
-use LTI\{Auth, Audit, Db, Http, HttpError, Validate};
+use LTI\{Auth, Audit, Db, Events, Http, HttpError, Validate};
 /** Group trips are trips rows with trip_type='group'. Each registration owns a sub-trip (trip_type='sub', parent_trip_id = group). */
 final class GroupController {
     const STATUSES = ['Planning', 'Open', 'Closed', 'Booked', 'Traveling', 'Traveled', 'Cancelled', 'Archived'];
@@ -153,6 +153,7 @@ final class GroupController {
             $rid = Db::insert("INSERT INTO group_registrations (group_trip_id, sub_trip_id, room_id, contact_id, status, room_preference, special_requests, over_capacity_by, created_by, created_at) VALUES (?,?,?,?, 'active', ?,?,?,?,UTC_TIMESTAMP())",
                 [$g['id'], $sub, $roomId, $primary, Validate::str($d, 'roomPreference', 190), Validate::str($d, 'specialRequests', 2000), $overBy, (int)$u['id']]);
             foreach ($ids as $cid) Db::exec('INSERT INTO group_registration_travelers (registration_id, contact_id) VALUES (?,?)', [$rid, $cid]);
+            Events::emit('group.registration', 'trip', (int)$sub, (int)$u['id'], 'Group registration on ' . mb_substr((string)$g['name'], 0, 150));
             Audit::log((int)$u['id'], 'group.registration_created', 'trip', $g['id'], ['registration' => $rid, 'travelers' => count($ids), 'overCapacity' => $overBy !== null]);
             return ['registrationId' => $rid, 'subTripId' => $sub, 'groupId' => (int)$g['id']];
         });

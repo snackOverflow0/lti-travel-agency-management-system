@@ -1,0 +1,169 @@
+# LTI 1.11.61: new Viking email automation (SOP)
+
+Upgrade from **1.11.60**. **No database change.** **New JS files.** **New PHP file:** `lti_app/src/VikingSop.php`.
+
+**Testing done for this build** (no database here; no email sent)
+- `php -l` passes on every PHP file, and both JS files pass `node --check`.
+- New `tools/selfcheck-1.11.61/unit.php`: all passed (schedule dates, skips, blanks, signature, emergency contacts, packing guidance, Rockwell 12 pt HTML).
+- Still passing: unit checks 1.11.58 and 1.11.59.
+- **Not run here:** a full schedule on a real trip (needs MySQL). Please run the test checklist below on a TEST Viking booking.
+
+## 1. The old Viking email sets are replaced
+- **Before:** Viking trips got the RIVERS, OCEANS or EXPEDITIONS emails from the Tern templates.
+- **Now:** every Viking booking gets **one set: the Viking Client Email Automation SOP**. The wording is copied from the SOP.
+- The RIVERS / OCEANS / EXPEDITIONS tag still turns the automation on for a trip, but the emails are the new set for all three.
+- Trips with **another supplier** (Micato, Azamara…) keep their emails as before, because the SOP is written for Viking.
+- Emails already sent stay in the history.
+
+## 2. The new set (18 steps)
+All times are **6:00 AM New York time**, except Day 1.
+
+| Step | When | Type |
+|---|---|---|
+| Booking Confirmation | right away (Day 1) | email |
+| Travel Insurance: First Reminder | Day 2 | email |
+| Travel Insurance: Second Reminder | Day 7 | email |
+| Travel Insurance: Final Reminder | Day 13 | email |
+| CALL CLIENT: Travel Insurance Deadline Tomorrow | Day 13 | advisor task |
+| Final Payment Due in 7 Days | 7 days before the final payment date **on the statement** | email |
+| CONTACT CLIENT: Viking Air Plus Flights Now Open | 270 days before departure, **Air Plus bookings only** | advisor task |
+| Pre-Departure Recap | 124 days before | email |
+| CALL CLIENT: 30-Day Check-In | 30 days before | advisor task |
+| Mailing Address Confirmation | 30 days before | email |
+| 30-Day Check-In Recap | 29 days before, **draft** for the advisor | email |
+| Prepare the Bon Voyage package | 25 days before | **task for Hannah V** (she also gets an email) |
+| Bon Voyage Package Shipped | 14 days before, **draft: manual send** | email |
+| CALL CLIENT: 10-Day Check-In | 10 days before | advisor task |
+| 7 Days to Go: Final Confirmation & Travel Tips | 7 days before | email |
+| Welcome Home & Feedback Survey | the day after return | email |
+| Next Voyage Ideas ("Where to Next") | 4 days after return; waits for the advisor to pick **3** Library itineraries. The advisor's "pick the ideas" task is due the day after return | email |
+| One-Year Trip Anniversary | one year after departure, **only if the client has no new trip** | email |
+
+- **Day N** counts from the booking (deposit) date on the statement. The insurance deadline is deposit date + 14 days.
+- A step whose time passed **less than 48 hours ago** goes out right away (catch-up). Older ones show **Skipped · This date has already passed**.
+- A booking made more than 13 days ago gets no Booking Confirmation now.
+- An email whose step was **already sent** on the trip (by subject) is not sent again.
+- **TripMate bought** skips every insurance step. **Balance $0** skips the final payment notice (both still work as in 1.11.60).
+- The anniversary email is checked again right before it goes out: a new trip for the client stops it.
+
+## 3. What every email looks like
+- **Font: Rockwell, 12 pt** (phones that don't have Rockwell show a similar slab font). Headings are **bold**, details are bullets. This applies to every LTI email.
+- Every field is filled in from the booking, the statement, the contact and the advisor's staff profile. If one is missing (e.g. the advisor has no phone), the email is saved as a **draft** with a "Review and send" task and the missing field is named. It is never sent with a blank.
+- **Signature:** Sincerely, then the **trip advisor's name in bold**, phone, email.
+- "Call me" lines use the **trip advisor's phone**.
+- **Tasks** list the client, phone, **Viking confirmation #** and date as bullets, one per line.
+- **30-Day Check-In Recap:** LTI writes **What to pack**: typical highs and lows in **°F** for the destination and month, what to wear, and the dress code (country-club casual, no formal nights; practical layers for expeditions). The advisor adds the call notes ("Key items discussed"), checks the text, then sends it.
+- **7 Days to Go:** Emergency contacts list **the trip advisor, Andy and Chloe**, each with name and phone (from Staff).
+- **Welcome Home:** survey link **https://planningourcruise.com/#survey**, with the **QR code** at the bottom.
+
+## 4. Trips already scheduled
+- Within the first hour after the upgrade, the scheduler moves Viking trips that still have **unsent** emails from the old sets to the new set (5 trips per run).
+- Unsent old emails are removed and replaced. Steps whose date has passed are skipped. No Booking Confirmation is sent again to an old booking.
+- An email you **edited by hand** (1.11.60) is not an old-set email anymore, but if it belongs to the old set it is removed like the others.
+- You can also press **Schedule again** on any trip to see the new set right away.
+
+## Test checklist
+1. `/api/health`: 1.11.61 ×3, `"allMatch":true`. The footer shows `LTI 1.11.61` (after Ctrl+Shift+R).
+2. Staff: check that the advisor, **Andy** and **Chloe** each have a phone number.
+3. Import a **TEST** Viking statement (e.g. "TEST Viking Rhine"), with the client email **castelochristopher00@gmail.com**, and start the automation.
+   - The preview lists the new steps with their dates (6:00 AM New York).
+   - Trip › Automation shows the same list.
+4. Open each email: no "(…)" left except "(Notes)" in the 30-Day Recap; Rockwell; bold headings; bullets; signature = **advisor**, phone, email.
+5. The Booking Confirmation arrives at castelochristopher00@gmail.com.
+6. Open the 30-Day Recap: "What to pack" has °F temperatures and the dress code.
+7. Open the 7-day email: the trip advisor, Andy and Chloe with phones.
+8. Edit booking › TripMate: bought → the insurance steps show **Skipped**.
+9. Remove test data cleans up the TEST trip.
+
+## Files
+- `VERSION`, `lti_app/VERSION`
+- `lti_app/src/VikingSop.php` (new), `AutomationSchedule.php`, `Template.php`, `Worker.php`
+- `lti_app/src/Controllers/StatementController.php`
+- `public_html/lti/api/index.php`, `public_html/lti/index.html`
+- `public_html/lti/assets/lti-live-2e11139e7c.js`, `index-47ed3f7da5.js`
+- `tools/selfcheck-1.11.61/unit.php`
+
+---
+
+# LTI 1.11.60
+
+Upgrade from **1.11.59**. **No database change.** **New JS files.**
+
+**Testing done for this build** (local test copy: MySQL + PHP, TEST data only, no email sent)
+- `php -l` passes on every changed PHP file, and the JS passes `node --check`.
+- New `tools/selfcheck-1.11.60/server.py`: 13/13. New `tools/selfcheck-1.11.60/ui60.js`: 6/6.
+- Still passing:
+  - unit checks 1.11.58 and 1.11.59 ("All passed");
+  - `tools/selfcheck-1.11.59/server.py` 18/18 and `tools/selfcheck-1.11.55/t55.py` 9/9;
+  - the 15-email open/close check 6/6 and Possible test data 5/5;
+  - the import screen 11/11 and credits screen 16/16.
+
+## 1. Balance $0 / TripMate bought: the reminders are skipped by themselves
+- **Before:**
+  - The final payment reminders were left out only when the Viking statement already said "paid in full" at import.
+  - A payment recorded later in LTI that brought the balance to $0 left every final payment reminder scheduled.
+  - Ticking TripMate in Edit booking "stopped" the insurance emails, and "Schedule again" then restarted them.
+- **Now:**
+  - When the balance is **$0**, every final payment reminder is **Skipped** ("Paid in full (balance $0): no final payment reminder needed"). This is checked after a payment is recorded, reversed or refunded, after Edit booking, after the credits update and after a statement import. Their open tasks are closed.
+  - When **TripMate (travel protection) is bought**, every insurance reminder is **Skipped** ("…travel protection was bought: no insurance reminder needed").
+  - In Trip › Automation they are listed with the pill **Skipped** and the reason. They are never sent.
+  - "Schedule again" keeps them skipped while the reason holds.
+  - If the reason goes away (a payment reversed, so a balance again), they are **scheduled again** by themselves.
+  - Nothing else on the trip changes.
+- **How to check:** test checklist 2–3.
+
+## 2. Edit a scheduled email before the automation sends it
+- **Before:** only drafts could be edited. A scheduled email could only be stopped.
+- **Now:**
+  - Every scheduled email has **Edit** in Trip › Automation › Scheduled emails, and **Edit before it is sent** in the email window.
+  - The editor is the same one as Compose (fields as chips).
+  - Saving keeps the email **Scheduled for the same date** and recipients. The text is sent as written: the automation no longer rewrites it, even on "Schedule again".
+  - The save is refused, with the problem named, if the text would go out with a blank ("(Ship)") or a field the trip has no value for.
+  - An email that has already gone out can't be edited.
+- **How to check:** test checklist 4.
+
+## 3. Expedition photos (Library › Photos)
+- This is content on the live site (photo files), not code, so it isn't in this release.
+- A Claude in Chrome prompt to complete it is in the reply with this release.
+
+## Test checklist
+1. `/api/health`: 1.11.60 ×3, `"allMatch":true`. The footer shows `LTI 1.11.60` (after Ctrl+Shift+R).
+2. TEST trip (e.g. TEST Micato, RIVERS scheduled, with a final payment date):
+   - Record a TEST payment that brings the balance to $0.
+   - Trip › Automation: every "Final payment…" email shows **Skipped · Paid in full (balance $0)…**.
+   - Press "Schedule again": they stay Skipped.
+   - Reverse the payment: they are Scheduled again.
+3. Edit booking › TripMate: bought › Save. Every insurance email shows **Skipped · Travel protection was bought…**.
+4. Click **Edit** on a scheduled email:
+   - Change a sentence › Save changes: the toast says it still goes out on its date, and the list shows it Scheduled.
+   - Open it: your text is there. "Schedule again" keeps your text.
+   - Type "(Ship)" in it › Save: it is refused with "(Ship)" named.
+5. Remove test data cleans up the TEST trip.
+
+## Files
+- `VERSION`, `lti_app/VERSION`
+- `lti_app/src/AutomationSchedule.php`
+- `lti_app/src/Controllers/`: `BookingController.php`, `CreditsController.php`, `EmailController.php`, `PaymentController.php`, `StatementController.php`, `WorkflowController.php`
+- `public_html/lti/api/index.php`, `public_html/lti/index.html`
+- **New assets:** `public_html/lti/assets/lti-live-57dbed30e8.js`, `public_html/lti/assets/index-139884e28c.js`
+- Checks (not uploaded): `tools/selfcheck-1.11.60/` (`server.py`, `ui60.js`, `output.txt`)
+
+## Deploy LTI 1.11.60
+1. **Backup:** add `.bak1159` to each file you replace.
+2. **New assets** → `htdocs/assets/`: `lti-live-57dbed30e8.js`, `index-139884e28c.js`
+3. `lti_app/VERSION` → `htdocs/lti_app/`
+4. `lti_app/src/AutomationSchedule.php` → `htdocs/lti_app/src/`
+5. The 6 controllers above → `htdocs/lti_app/src/Controllers/`
+6. `public_html/lti/api/index.php` → `htdocs/api/`
+7. **Last:** `public_html/lti/index.html` → `htdocs/`
+8. `traveladvisor.pro/api/health` → `"allMatch":true`, 1.11.60 ×3, both new assets true. Then press Ctrl+Shift+R.
+
+If 1.11.59 isn't live yet, deploy 1.11.59 first (its notes are below).
+
+Keep the old assets (`lti-live-f64feb1d29.js`, `index-c2d67ac7bf.js`) for a day, then delete them.
+
+## If something goes wrong
+Rename the `.bak1159` files back. The old `index.html` points to the old assets.
+
+---
+

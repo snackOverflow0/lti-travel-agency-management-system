@@ -1,0 +1,30 @@
+== named pre + post
+  • Trip dates (with flights and extensions): July 19, 2027 – July 31, 2027
+  • Pre-cruise hotel: Paris Pre-Cruise Hotel Stay
+  • Post-cruise hotel: Paris Post-Cruise Hotel Stay
+== by itinerary dates
+  • Trip dates (with flights and extensions): July 19, 2027 – July 31, 2027
+  • Pre-cruise hotel: Hotel Le Marais (2 nights)
+  • Post-cruise hotel: Hotel Opera (3 nights)
+== same hotel in Additional Items twice (itinerary wording)
+  • Trip dates (with flights and extensions): July 19, 2027 – July 31, 2027
+  • Pre-cruise hotel: Paris Pre-Cruise Hotel Stay
+  • Post-cruise hotel: Paris Post-Cruise Hotel Stay
+== no Additional Items, itinerary only
+  • Trip dates (with flights and extensions): July 19, 2027 – July 31, 2027
+  • Pre-cruise hotel: Paris Pre-Cruise Hotel Stay
+  • Post-cruise hotel: Paris Post-Cruise Hotel Stay
+== case + nights variants
+  • Trip dates (with flights and extensions): July 19, 2027 – July 31, 2027
+  • Hotels and extensions: Hotel Opera (3 nights)
+== unclear
+  • Trip dates (with flights and extensions): July 19, 2027 – July 31, 2027
+  • Hotels and extensions: Normandy Beaches Extension
+== template with its own Pre and Post lines
+Booking details:
+• Stateroom: 309
+• Pre-cruise hotel: Paris Pre-Cruise Hotel Stay
+• Post-cruise hotel: Paris Post-Cruise Hotel Stay
+
+Sincerely,
+Luxury Travel Institute

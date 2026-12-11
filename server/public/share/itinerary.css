@@ -1,0 +1,81 @@
+/* Public itinerary page (Copy link). Layout follows Tern's "Preview Template"; colors follow LTI (navy). */
+:root { --navy: #0B1F3A; --harbor: #1E3A5F; --brass: #C9A24B; --ink: #1B2533; --mu: #556477; --line: #DCE2EA; --bg: #fff; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+@font-face { font-family: "Hanken Grotesk"; src: url("../assets/hanken-grotesk-latin-wght-normal-CaVRRdDk.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Newsreader"; src: url("../assets/newsreader-latin-600-normal-30OJ_TG_.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+a { color: var(--harbor); }
+:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+.it-loading, .it-error { max-width: 640px; margin: 18vh auto; padding: 0 24px; text-align: center; color: var(--mu); }
+.it-error h1 { font-family: Newsreader, Georgia, serif; color: var(--navy); font-size: 28px; margin: 0 0 8px; }
+.it-bar { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 24px; background: var(--navy); color: #fff; }
+.it-bar img { height: 38px; background: #fff; border-radius: 8px; padding: 3px 8px; }
+.it-bar span { font-weight: 600; letter-spacing: .01em; }
+.it-hero { height: clamp(260px, 52vh, 560px); background: #E6EAF0 center 45% / cover no-repeat; }
+.it-hero.it-nocover { height: 120px; background: linear-gradient(120deg, #0B1F3A, #1E3A5F); }
+.it-item.it-noimg { grid-template-columns: minmax(0, 1fr); }
+.it-item.it-noimg .it-txt { max-width: 76ch; }
+.it-wrap { max-width: 1120px; margin: 0 auto; padding: 0 32px; }
+.it-kick { display: flex; align-items: center; gap: 8px; margin: 28px 0 6px; color: var(--harbor); font-weight: 600; font-size: 15px; }
+.it-h1 { font-family: Newsreader, Georgia, serif; font-weight: 600; color: var(--navy); font-size: clamp(28px, 4vw, 40px); line-height: 1.15; margin: 0 0 18px; letter-spacing: -.01em; }
+.it-by { display: flex; align-items: center; gap: 10px; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--mu); }
+.it-av { width: 30px; height: 30px; border-radius: 50%; background: var(--navy); color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+.it-price { margin: 18px 0 4px; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.it-tabs { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid var(--line); margin-top: 14px; }
+.it-tabs .it-wrap { display: flex; gap: 26px; }
+.it-tabs button { border: 0; background: none; padding: 14px 0 12px; font: inherit; font-size: 15px; color: var(--mu); cursor: pointer; border-bottom: 2px solid transparent; }
+.it-tabs button[aria-selected="true"] { color: var(--navy); border-bottom-color: var(--navy); font-weight: 600; }
+.it-body { padding-top: 8px; padding-bottom: 72px; }
+.it-sec { display: flex; align-items: center; gap: 16px; margin: 40px 0 18px; }
+.it-sec h2 { margin: 0; font-size: 24px; font-weight: 700; color: var(--navy); white-space: nowrap; }
+.it-sec h2 span { color: var(--mu); font-weight: 500; }
+.it-sec::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.it-ov p, .it-det p { margin: 0 0 14px; }
+.it-ov { max-width: 76ch; }
+.it-item { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 360px); gap: 28px; align-items: center; padding: 22px 0; }
+.it-item + .it-item { border-top: 1px solid #EEF1F5; }
+.it-item h3 { margin: 0 0 8px; font-size: 19px; color: var(--ink); }
+.it-item .it-txt { color: #3A4A63; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin: 0 0 8px; }
+.it-item .it-meta { color: var(--mu); font-size: 14px; margin-bottom: 6px; }
+.it-item button.it-more { border: 0; background: none; padding: 0; font: inherit; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.it-item img { width: 100%; aspect-ratio: 360 / 256; object-fit: cover; border-radius: 8px; display: block; background: #EEF1F5; }
+.it-daycov { width: 100%; max-height: 420px; object-fit: cover; border-radius: 10px; margin: 0 0 10px; }
+.it-glance { padding-left: 22px; } .it-glance li { margin: 6px 0; }
+.it-table { width: 100%; border-collapse: collapse; } .it-table th, .it-table td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); } .it-table td:last-child, .it-table th:last-child { text-align: right; }
+.it-foot { border-top: 1px solid var(--line); padding: 22px 0 40px; color: var(--mu); font-size: 14px; }
+.it-back { position: fixed; inset: 0; background: rgba(11, 31, 58, .4); z-index: 20; }
+.it-drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100%); background: #fff; z-index: 21; display: flex; flex-direction: column; box-shadow: -12px 0 32px rgba(11, 31, 58, .2); }
+.it-drawer header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 22px; border-bottom: 1px solid var(--line); }
+.it-drawer header h2 { margin: 0; font-size: 20px; color: var(--navy); }
+.it-drawer header button { border: 0; background: none; font-size: 26px; line-height: 1; cursor: pointer; color: var(--mu); width: 36px; height: 36px; border-radius: 8px; }
+.it-drawer header button:hover { background: #EEF1F5; }
+.it-drawer .it-dscroll { overflow-y: auto; padding: 20px 22px 32px; }
+.it-drawer img { width: 100%; border-radius: 8px; margin-bottom: 16px; }
+.it-det h3 { margin: 4px 0 10px; font-size: 16px; }
+@media (max-width: 760px) { .it-wrap { padding: 0 18px; } .it-item { grid-template-columns: 1fr; gap: 14px; } .it-item img { order: -1; } .it-sec h2 { font-size: 20px; white-space: normal; } .it-tabs .it-wrap { gap: 18px; overflow-x: auto; } }
+@media print { .it-tabs, .it-bar, .it-more { display: none !important; } .it-item { break-inside: avoid; } }
+/* 1.11.4 hero */
+.it-hero { position: relative; overflow: hidden; background-color: #0B1F3A; }
+.it-hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 45%; display: block; }
+.it-hero.it-small .it-hero-img { object-fit: contain; }
+.it-hero.it-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: #fff; height: clamp(300px, 48vh, 480px); }
+.it-hero.it-strip2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.it-hero.it-strip img { width: 100%; height: 100%; object-fit: cover; display: block; min-width: 0; }
+@media (max-width: 700px) { .it-hero.it-strip { grid-template-columns: 1fr; height: 240px; } .it-hero.it-strip img:not(:first-of-type) { display: none; } }
+/* 1.11.7: full-width background photo at its own shape (no cropping), up to 90% of the screen height */
+.it-hero:not(.it-strip):not(.it-nocover) { height: auto; }
+.it-hero:not(.it-strip):not(.it-nocover) .it-hero-img { position: relative; inset: auto; width: 100%; height: auto; max-height: 90vh; object-fit: cover; object-position: center; }
+/* 1.11.9: trip links for the client */
+.it-sub { color: var(--mu); font-size: 15px; margin: -4px 0 14px; }
+.it-by { flex-wrap: wrap; }
+.it-contact { margin-left: auto; display: inline-flex; gap: 8px; }
+.it-btn { display: inline-flex; align-items: center; padding: 9px 16px; border-radius: 8px; background: #0B1F3A; color: #fff; text-decoration: none; font-weight: 600; font-size: 14px; }
+.it-btn-o { background: #fff; color: #0B1F3A; border: 1px solid #C9D3E3; }
+.it-sec h2 em.it-date { font-style: normal; font-size: 14px; color: var(--mu); margin-left: 8px; font-weight: 400; }
+@media (max-width: 700px) { .it-contact { margin-left: 0; width: 100%; } }
+/* 1.11.18 itinerary videos */
+.it-video { position: relative; width: 100%; max-width: 760px; aspect-ratio: 16 / 9; margin: 16px 0 6px; border-radius: 10px; overflow: hidden; background: #0d2a52; }
+.it-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+/* 1.11.26: item photos like Tern's preview: 4px corners and no divider lines */
+.it-item img { border-radius: 4px; }
+.it-item + .it-item { border-top: 0; }

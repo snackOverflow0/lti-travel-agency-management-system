@@ -1,2 +1,8 @@
-# Defence in depth if this folder is ever placed under the web root.
-Require all denied
+# Deny all web access. Needed when this folder sits inside the web root (htdocs).
+<IfModule mod_authz_core.c>
+  Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+  Order allow,deny
+  Deny from all
+</IfModule>

@@ -1,0 +1,23 @@
+
+== 0589cb71-Travel_Agent_DELAROSA10092105_1.pdf  (statement, agency, booking 10092105)
+  Viking travel protection (TripMate)   declined    From: agency statement
+  eCheck/ACH discount (%)               2           From: agency statement
+  Viking shipboard credit               —           Not found in this PDF (LTI rule or other PDFs may fill it)
+  Viking promotion code                 —           Not found in this PDF (LTI rule or other PDFs may fill it)
+  LTI shipboard credit                  —           Not found in this PDF (LTI rule or other PDFs may fill it)
+  New onboard booking credit            —           Not found in this PDF (LTI rule or other PDFs may fill it)
+  LTI FCV                               —           Not found in this PDF (LTI rule or other PDFs may fill it)
+  TripMate per guest: MR ROBERT ERIC DELAROSA = declined; MRS SUZANNE S DELAROSA = declined
+  Codes on the fare: Booking Discount, DN26 Discount, DN26-2 (DN26- Promotion)
+
+== 0caaa5b9-PrePurchasedItems_PETERS10170412.pdf  (prepurchased, client, booking 10170412)
+  Viking travel protection (TripMate)   —           Not found in this PDF (LTI rule or other PDFs may fill it)
+  eCheck/ACH discount (%)               —           Not found in this PDF (LTI rule or other PDFs may fill it)
+  Viking shipboard credit               500         From: Pre-Purchased Items PDF
+  Viking promotion code                 SBT26       From: Pre-Purchased Items PDF
+  LTI shipboard credit                  —           Not found in this PDF (LTI rule or other PDFs may fill it)
+  New onboard booking credit            —           Not found in this PDF (LTI rule or other PDFs may fill it)
+  LTI FCV                               —           Not found in this PDF (LTI rule or other PDFs may fill it)
+  Per guest: MRS PAULA PETERS eligible 250 applied 0 remaining 250 purchased 0; MR STEPHEN PETERS eligible 250 applied 0 remaining 250 purchased 0
+  Booking total: eligible 500, applied 0, remaining 500, purchased activities 0; status as of 2026-10-08
+  Promo SBT26: "$500 SBC per stateroom", Shared Yes, Complimentary Yes

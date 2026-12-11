@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 namespace LTI\Controllers;
-use LTI\{Auth, Audit, Db, Http, HttpError, Validate};
+use LTI\{Auth, Audit, Db, Events, Http, HttpError, Validate};
 final class FormController {
     const TYPES = ['text', 'textarea', 'email', 'phone', 'date', 'number', 'select', 'radio', 'checkbox', 'file'];
     private static function find(int $id): array { $r = Db::one('SELECT * FROM forms WHERE id=?', [$id]); if (!$r) throw new HttpError(404, 'Form not found'); return $r; }
@@ -95,7 +95,7 @@ final class FormController {
             if (!$contactId && !empty($st['createContact'])) {
                 $email = null; foreach ($clean as $k => $a) if (filter_var($a['value'], FILTER_VALIDATE_EMAIL)) { $email = mb_strtolower($a['value']); break; }
                 $ex = $email ? Db::one('SELECT id FROM contacts WHERE email=? AND deleted_at IS NULL', [$email]) : null;
-                $contactId = $ex ? (int)$ex['id'] : Db::insert("INSERT INTO contacts (first_name,last_name,email,contact_type,lead_status,source,created_by,created_at,updated_at) VALUES (?,?,?,'lead','new',?,?,UTC_TIMESTAMP(),UTC_TIMESTAMP())",
+                $contactId = $ex ? (int)$ex['id'] : Db::insert("INSERT INTO contacts (first_name,last_name,email,contact_type,lead_status,source,created_by,created_at,updated_at) VALUES (?,?,?,'lead','" . ContactController::leadActive() . "',?,?,UTC_TIMESTAMP(),UTC_TIMESTAMP())",
                     [mb_substr($v('first') ?: $v('name') ?: 'New lead', 0, 100), mb_substr((string)$v('last'), 0, 100) ?: null, $email, mb_substr('Form: ' . $form['name'], 0, 100), $uid]);
                 if (!$tripId && !empty($st['createTrip'])) { $tripId = Db::insert("INSERT INTO trips (name,status,trip_type,destination,primary_contact_id,created_by,tags_json,created_at,updated_at,version) VALUES (?, 'Inquiry','standard',?,?,?,'[]',UTC_TIMESTAMP(),UTC_TIMESTAMP(),1)", [mb_substr(($v('dest') ?: 'New inquiry') . ' — ' . ($v('first') ?: 'Lead'), 0, 190), mb_substr((string)$v('dest'), 0, 190) ?: null, $contactId, $uid]);
                     Db::exec("INSERT INTO trip_travelers (trip_id,contact_id,permission) VALUES (?,?,'primary')", [$tripId, $contactId]); $oid = Db::insert('INSERT INTO itinerary_options (trip_id,name,sort_order) VALUES (?,?,0)', [$tripId, 'Itinerary']); Db::exec('INSERT INTO itinerary_days (option_id,title,sort_order) VALUES (?,?,0)', [$oid, 'Day 1']); }
@@ -122,6 +122,7 @@ final class FormController {
         if ($n >= 20) throw new HttpError(429, 'Too many submissions from this network. Please try again later.');
         $d = Http::body(); if (!empty($d['website'])) return ['ok' => true];   // honeypot: silently drop bots
         $sid = self::store($f, self::validateAnswers(self::fieldsOf((int)$f['id']), is_array($d['answers'] ?? null) ? $d['answers'] : []), 'public', null, null, null);
+        Events::emit('form.submitted', 'form', (int)$f['id'], null, 'Form submitted');
         return ['ok' => true, 'submissionId' => $sid];
     }
     public static function submissions(array $pa): array {

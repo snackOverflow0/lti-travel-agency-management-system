@@ -1,0 +1,135 @@
+### tools/selfcheck-1.11.60/server.py
+PASS Setup: final payment and insurance reminders are scheduled
+      evidence: [["Final payment", "queued"], ["Coming Up: Final Payment for Your TEST M", "queued"], ["Final payment", "queued"], ["Two Weeks: Final Payment on Your TEST Mi", "queued"], ["One Week Left \u2014 Final Payment Due March ", "queued"], ["Travel insurance for your TEST Micato Sa", "queued"], ["Travel Insurance \u2013 First Reminder", "queued"], ["Re: Travel insurance for your TEST Micat", "queued"], ["
+PASS 1. Payment brings the balance to $0
+      evidence: {"pay": 201, "balanceDue": 0}
+PASS 1. Every final payment reminder is now Skipped ("Paid in full"), none still scheduled
+      evidence: [["Final payment", "cancelled", "Skipped: Paid in full (balance $0): no final payment reminder needed"], ["Coming Up: Final Payment for Your TEST M", "cancelled", "Skipped: Paid in full (balance $0): no final payment reminder needed"], ["Final payment", "cancelled", "Skipped: Paid in full (balance $0): no final payment reminder needed"], ["Two Weeks: Final Payment on Your TEST Mi", "cancelled", "S
+PASS 1. Insurance reminders untouched (TripMate not bought)
+      evidence: [["Travel insurance for your TEST", "queued"], ["Travel Insurance \u2013 First Remin", "queued"], ["Re: Travel insurance for your ", "queued"], ["Travel Insurance \u2013 Final Remin", "queued"], ["Last Reminder \u2014 Please Secure ", "queued"]]
+PASS 1. No "Review and send" / step tasks left open for the skipped reminders
+PASS 1. "Schedule again" does not bring them back while the balance is $0
+      evidence: {"queued": 0, "drafts": 0, "tasks": 0, "skipped": 5, "updated": 22, "kept": 0, "autoSkipped": 0, "held": 1, "removed": 0}
+PASS 2. Payment reversed: the final payment reminders are scheduled again
+      evidence: [["Final payment", "queued"], ["Coming Up: Final Payment for Your TEST M", "queued"], ["Final payment", "queued"], ["Two Weeks: Final Payment on Your TEST Mi", "queued"], ["One Week Left \u2014 Final Payment Due March ", "queued"]]
+PASS 3. TripMate bought: every insurance reminder is Skipped with the reason
+      evidence: [["Travel insurance for your TEST Micato Sa", "cancelled", "Skipped: Travel protection was bought: no insurance reminder needed"], ["Travel Insurance \u2013 First Reminder", "cancelled", "Skipped: Travel protection was bought: no insurance reminder needed"], ["Re: Travel insurance for your TEST Micat", "cancelled", "Skipped: Travel protection was bought: no insurance reminder needed"], ["Travel In
+PASS 3. "Schedule again" keeps them skipped
+PASS 4. A scheduled email can be edited: saved, still Scheduled for the same date, send job kept
+      evidence: {"status": "queued", "job": "1", "resp": "{\"email\":{\"id\":3295,\"status\":\"queued\",\"statusLabel\":\"Queued\",\"to\":\"chloe+t60@example.com\",\"subject\":\"You're Officially Booked \u2014 TEST Micato Safaris, J"}
+PASS 4. The automation keeps the edited text (Schedule again does not overwrite it)
+      evidence: Dear Test,
+
+TEST edited text before sending.
+
+Sincerely,
+PASS 4. An edit that leaves a blank or a field the trip has no value for is refused, naming it
+      evidence: {"error":"This trip has no value for: Ship name (without \"Viking\"). Take it out of the text, or add it to the trip first.","fields":{"body":"Missing variable values"}}
+PASS 4. An email already sent can no longer be edited
+      evidence: {"error":"Only drafts and scheduled emails that have not gone out can be edited","fields":{}}
+
+13/13 passed
+### tools/selfcheck-1.11.59/server.py
+PASS A1. First commission invoice for the full $400 owed is issued
+      evidence: {"invoice":{"id":46,"number":"INV-2026-0038","status":"issued","storedStatus":"issued","tripId":253,"tripName":"TEST Commission L59","contactId":null,"contactName":"","bookingId":396,"quoteId":null,"c
+PASS A2. Second one (issued) is refused: "Nothing is owed" / "Only $X is still owed"
+      evidence: {"error":"Please correct the highlighted fields","fields":{"amount":"Nothing is owed on this booking: the expected commission is already received or invoiced"}}
+PASS A2. Second one (draft) is refused: "Nothing is owed" / "Only $X is still owed"
+      evidence: {"error":"Please correct the highlighted fields","fields":{"amount":"Nothing is owed on this booking: the expected commission is already received or invoiced"}}
+PASS A2. Second one (no amount) is refused: "Nothing is owed" / "Only $X is still owed"
+      evidence: {"error":"Please correct the highlighted fields","fields":{"amount":"Nothing is owed on this booking: the expected commission is already received or invoiced"}}
+PASS A3. Two requests for the full amount at the same moment: one is saved, the other refused
+      evidence: [[422, "{\"error\":\"Please correct the highlighted fields\",\"fields\":{\"amount\":\"Nothing is owed on this booking\"}}"], [200, "{\"invoice\":{\"id\":47,\"number\":\"DRAFT-47\",\"status\":\"draft\",\"storedStatus\":\"draft\",\"tripId\":253,\"tripName\":\"TEST Commission"]]
+PASS A3. Only one open commission invoice on the booking
+      evidence: 1
+PASS B1. Deleting a template sent by an active automation is refused with the reason
+      evidence: {"error":"The automation “TEST L59 automation” sends this template. Change that automation first, or archive the template instead.","fields":{}}
+PASS B1. …and the template is still there
+PASS B2. Deleting a template of an email set (Rivers / Oceans / Expeditions) is refused
+      evidence: {"error":"The automation “11. 30-Day Check-In Recap - AUTOMATED 30days before departure date” sends this template. Change that automation first, or archive the template instead.","fields":{}}
+PASS B2. …and it is still there
+PASS B3. Deleting an unused TEST template works
+      evidence: {"deleted":true}
+PASS C1. TEST Micato tour trip, RIVERS: 24 emails, no cruise word in any subject or body
+      evidence: []
+PASS C2. "Two Weeks Out" says "…currency and tipping guide for your destinations"
+      evidence: we are here for.
+
+A short list to run through before you close your suitcase:
+
+-Passport, valid beyond December 20, 2028
+
+-Travel insurance documents
+
+-TEST Micato Safaris boarding pass, from your package
+
+-Medications in carry-on, in original packaging, with enough for a few extra days
+
+Until then, pack slowly and enjoy the anticipation.
+
+Sincerely,
+Chloe Sy
+Luxury Travel Institute
+(352) 555-1234
+PASS D1. "2Test Smith" is listed under Possible test data, not ticked
+      evidence: [{"id": 91, "name": "2Test Smith", "email": "andy+t59@example.com", "keptBecause": null, "suggested": false, "possible": true, "why": "\u201ctest\u201d inside a word"}]
+PASS D2. The trip whose only booking is the cancelled 1234567890 / $1,000,000 is listed, not ticked
+      evidence: [{"id": 16, "name": "Grand European Tour - Viking River", "status": "Booked", "deleted": false, "suggested": false, "possible": true, "why": "only cancelled bookings that look like test data"}]
+PASS D3. That booking is listed, not ticked
+      evidence: [{"id": 181, "reference": "T-4C4D5617DB", "number": "1234567890", "status": "cancelled", "tripId": 16, "suggested": false, "possible": true, "why": "booking number 1234567890"}]
+PASS D4. "Michael Testa" and "Testimonials 2027" are never ticked
+      evidence: [{"id": 92, "name": "Michael Testa", "email": null, "keptBecause": null, "suggested": false}, {"id": 93, "name": "Testimonials 2027", "email": null, "keptBecause": null, "suggested": false}]
+PASS D5. Nothing auto-ticked changed: possible items are all unticked
+
+18/18 passed
+### tools/selfcheck-1.11.55/t55.py
+PASS F1. GET /statements/step-off lists each turned-off step with a name
+      evidence: []
+PASS F2. The booking keeps its Final payment due date
+      evidence: 2028-03-10
+PASS F2. No step skipped for "No final payment date"
+      evidence: []
+PASS F3. The booking confirmation workflow shows as skipped at once
+      evidence: [{"id": 10, "workflowId": 7, "workflow": "1. BOOKING CONFIRMATION", "status": "skipped", "trigger": "trip.status_changed", "entityType": "trip", "scheduledFor": "2026-12-08 16:07:12", "finishedAt": "2026-12-08 16:07:12", "error": "Skipped: this trip's RIVERS email set already sends this email (1. BOOKING CONFIRMATION) at the right date (Trip \u203a Automation)"}]
+PASS F3. No confirmation email from the workflow
+PASS F4. The TEST Micato F2 trip is ticked
+      evidence: [{"id": 255, "name": "TEST Micato F2", "status": "Booked", "deleted": false, "suggested": true}]
+PASS F4. Its TEST-… booking is ticked
+PASS M4. Typed [Invoice number] / [Invoice balance] / [Balance due] become fields
+      evidence: {{invoice.number}} {{invoice.balance}} {{booking.balance}}
+PASS M6. Commission invoice above what is owed is refused
+      evidence: {"error":"Please correct the highlighted fields","fields":{"amount":"Only 400.00 is still owed on this booking (expected 400.00, received or already invoiced 0.00). Change the expected commission firs
+
+9/9 passed
+### ui60.js
+{"ok":true,"folder":"RIVERS","to":"chloe+t54@example.com","result":{"queued":23,"drafts":0,"tasks":3,"skipped":0,"updated":0,"kept":0,"notices":3,"held":1,"removed":0}}
+PASS Final payment reminders show "Skipped" with "Paid in full"
+PASS Scheduled emails have an "Edit" button
+PASS Edit opens with subject and message, and says it is still scheduled
+PASS Saved: the email keeps its date and stays Scheduled
+PASS The Automation list shows the edited subject as Scheduled
+PASS No page errors
+
+6/6 passed
+### ui_loading.js (slow server)
+{"ok":true,"folder":"RIVERS","to":"chloe+t54@example.com","result":{"queued":23,"drafts":0,"tasks":3,"skipped":0,"updated":0,"kept":0,"notices":3,"held":1,"removed":0}}
+PASS Setup: Automation tab shows the scheduled emails (27 rows)
+PASS 15 emails, fast: after each close the list is back within 3 s, never stuck on "Loading…"
+PASS 15 emails, slow: after each close the list is back within 3 s, never stuck on "Loading…"
+PASS Send a copy › Close: the section redraws within 3 s
+PASS Switching tabs and back shows the list
+PASS No page errors
+
+6/6 passed
+### ui_testdata.js
+PASS "Possible test data" section is shown
+PASS 2Test Smith is listed there, unticked
+PASS The trip with only the cancelled 1234567890 booking is listed there, unticked
+PASS Nothing in that section is ticked
+PASS No page errors
+
+5/5 passed
+### t47/ui47.js
+11/11 passed
+### t45/ui45.js
+16/16 passed

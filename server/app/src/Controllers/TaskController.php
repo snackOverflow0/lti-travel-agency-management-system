@@ -7,6 +7,16 @@ final class TaskController {
     private static function scope(array $u): array { return Auth::can('tasks.view_all') ? ['1=1', []] : ['(k.assigned_to=? OR k.created_by=?)', [(int)$u['id'], (int)$u['id']]]; }
     private static function find(array $u, int $id): array { [$w, $p] = self::scope($u); $r = Db::one("SELECT k.*, a.full_name assignee, c.full_name creator FROM tasks k LEFT JOIN users a ON a.id=k.assigned_to LEFT JOIN users c ON c.id=k.created_by WHERE k.id=? AND $w", array_merge([$id], $p)); if (!$r) throw new HttpError(404, 'Task not found'); return $r; }
     /** Linked-record labels are shown only when the viewer may see that record; a task never grants access to CRM data. */
+    /** For owners and administrators a linked record always shows its real name, even when it was merged or removed. */
+    public static function adminLabel(string $type, int $id): ?array { if (!\LTI\Auth::can('staff.manage')) return null;
+        if ($type === 'contact') { $r = \LTI\Db::one('SELECT first_name, last_name, deleted_at FROM contacts WHERE id=?', [$id]); if (!$r) return null; $name = trim($r['first_name'] . ' ' . $r['last_name']);
+            if ($r['deleted_at']) { // the contact was removed and added again (e.g. copied from Tern): link to the current one with the same name
+                $n = \LTI\Db::one('SELECT id FROM contacts WHERE deleted_at IS NULL AND LOWER(TRIM(first_name))=? AND LOWER(TRIM(COALESCE(last_name,\'\')))=? ORDER BY id DESC LIMIT 1', [mb_strtolower(trim((string)$r['first_name'])), mb_strtolower(trim((string)$r['last_name']))]);
+                if ($n) return ['id' => (int)$n['id'], 'label' => $name]; }
+            return ['id' => $r['deleted_at'] ? null : $id, 'label' => $name . ($r['deleted_at'] ? ' (removed)' : '')]; }
+        if ($type === 'trip') { $r = \LTI\Db::one('SELECT name, deleted_at FROM trips WHERE id=?', [$id]); return $r ? ['id' => $r['deleted_at'] ? null : $id, 'label' => $r['name'] . ($r['deleted_at'] ? ' (removed)' : '')] : null; }
+        if ($type === 'booking') { $r = \LTI\Db::one('SELECT reference FROM bookings WHERE id=?', [$id]); return $r ? ['id' => $id, 'label' => $r['reference']] : null; }
+        return null; }
     private static function label(array $u, string $type, ?int $id): ?array {
         if (!$id) return null;
         try { if ($type === 'contact') { $r = ContactController::find($u, $id); return ['id' => $id, 'label' => trim($r['first_name'] . ' ' . $r['last_name'])]; }
@@ -14,6 +24,7 @@ final class TaskController {
             if ($type === 'booking') { $b = Db::one('SELECT reference, trip_id FROM bookings WHERE id=?', [$id]); if ($b) { TripController::findRow($u, (int)$b['trip_id']); return ['id' => $id, 'label' => $b['reference']]; } }
             if ($type === 'invoice' && Auth::can('finance.view')) { $r = InvoiceController::find($u, $id); return ['id' => $id, 'label' => $r['number']]; } }
         catch (HttpError $e) { }
+        $al = self::adminLabel($type, $id); if ($al) return $al;
         return ['id' => null, 'label' => 'Restricted record'];
     }
     private static function out(array $u, array $r, bool $full = false): array {
@@ -59,8 +70,9 @@ final class TaskController {
             $id = Db::insert("INSERT INTO tasks (title, description, due_date, priority, status, assigned_to, contact_id, trip_id, booking_id, invoice_id, source, created_by, created_at, updated_at, version) VALUES (?,?,?,?,?,?,?,?,?,?,'Manual',?,UTC_TIMESTAMP(),UTC_TIMESTAMP(),1)",
                 [Validate::str($d, 'title', 255, true), Validate::str($d, 'description', 5000), Validate::date($d, 'dueDate'), Validate::enum($d, 'priority', self::PRIORITIES, 'normal'), Validate::enum($d, 'status', ['todo', 'in_progress', 'blocked'], 'todo'), $as, $links['contact_id'], $links['trip_id'], $links['booking_id'], $links['invoice_id'], (int)$u['id']]);
             self::hist($id, (int)$u['id'], 'assigned_to', null, $as); if ($as && $as !== (int)$u['id']) Events::notify($as, 'task_assignment', $u['full_name'] . ' assigned you: ' . mb_substr($d['title'], 0, 180), 'task', $id, 'event');
-            self::linkedActivity($links, 'task.created', (int)$u['id'], 'Task created: ' . mb_substr($d['title'], 0, 200)); return $id; });
-        return self::get(['id' => $id]);
+            self::linkedActivity($links, 'task.created', (int)$u['id'], 'Task created: ' . mb_substr($d['title'], 0, 200));
+            return ['task' => self::out($u, self::find($u, $id), true)]; }); // read back before commit (see TripController::create)
+        return $id;
     }
     public static function update(array $pa): array {
         $u = Auth::require('tasks.manage'); $d = Http::body();

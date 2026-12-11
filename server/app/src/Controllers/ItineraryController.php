@@ -68,14 +68,14 @@ final class ItineraryController {
                 else { $oid = Db::insert('INSERT INTO itinerary_options (trip_id, name, sort_order) VALUES (?,?,?)', [$tid, $name, $oi]); $map[(string)($o['id'] ?? '')] = 'o' . $oid; }
                 $keepO[] = $oid;
                 foreach (array_values($o['days'] ?? []) as $di => $dy) {
-                    if (count($keepD) >= 120) throw new HttpError(422, Validate::MSG, ['days' => 'Maximum 120 days']);
+                    if (count($keepD) >= 200) throw new HttpError(422, Validate::MSG, ['days' => 'Maximum 200 days']);
                     $title = self::str($dy['t'] ?? '', 190) ?: 'Day ' . ($di + 1);
                     $did = preg_match('/^dy(\d+)$/', (string)($dy['id'] ?? ''), $m) && in_array((int)$m[1], $ownDay, true) && !in_array((int)$m[1], $keepD, true) ? (int)$m[1] : 0;
                     if ($did) Db::exec('UPDATE itinerary_days SET option_id=?, title=?, sort_order=? WHERE id=?', [$oid, $title, $di, $did]);
                     else { $did = Db::insert('INSERT INTO itinerary_days (option_id, title, sort_order) VALUES (?,?,?)', [$oid, $title, $di]); $map[(string)($dy['id'] ?? '')] = 'dy' . $did; }
                     $keepD[] = $did;
                     foreach (array_values($dy['acts'] ?? []) as $ai => $a) {
-                        if (++$nActs > 1000) throw new HttpError(422, Validate::MSG, ['activities' => 'Maximum 1000 activities']);
+                        if (++$nActs > 2500) throw new HttpError(422, Validate::MSG, ['activities' => 'Maximum 2500 activities']);
                         $type = in_array($a['type'] ?? '', self::TYPES, true) ? $a['type'] : 'custom';
                         $time = preg_match('/^\d{2}:\d{2}$/', (string)($a['time'] ?? '')) ? $a['time'] . ':00' : null;
                         $price = isset($a['price']) && is_numeric($a['price']) ? round((float)$a['price'], 2) : null;

@@ -2,10 +2,25 @@
 declare(strict_types=1);
 namespace LTI;
 final class Http {
+    private static ?array $bodyCache = null;
+    const MAX_BODY = 4194304;   // 4 MB: world-voyage itineraries (170 days, 1,100 items) are over 1 MB
     public static function body(): array {
+        if (self::$bodyCache !== null) return self::$bodyCache;
         $raw = file_get_contents('php://input') ?: '';
+        return self::$bodyCache = self::decodeBody($raw, (string)($_SERVER['HTTP_X_LTI_BODY_ENCODING'] ?? ''));
+    }
+    /** The web host refuses request bodies over about 1 MB before PHP sees them, so the app sends big saves gzip-compressed
+     *  (header X-LTI-Body-Encoding: gzip; a 1.7 MB itinerary becomes about 250 KB). The unpacked size is capped as well. */
+    public static function decodeBody(string $raw, string $enc = ''): array {
         if ($raw === '') return [];
-        if (strlen($raw) > 1048576) throw new HttpError(413, 'Request too large');
+        if (strlen($raw) > self::MAX_BODY) throw new HttpError(413, 'Request too large');
+        if (strtolower(trim($enc)) === 'gzip') {
+            if (!function_exists('gzdecode')) throw new HttpError(415, 'This server cannot read compressed requests');
+            $out = @gzdecode($raw, self::MAX_BODY + 1);
+            if ($out === false) throw new HttpError(413, 'Compressed request is invalid or too large');
+            if (strlen($out) > self::MAX_BODY) throw new HttpError(413, 'Request too large');
+            $raw = $out;
+        }
         $d = json_decode($raw, true);
         if (!is_array($d)) throw new HttpError(400, 'Invalid JSON body');
         return $d;

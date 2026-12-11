@@ -1,0 +1,6 @@
+<?php
+// Where the private lti_app folder is. Rename this file to app_path.php.
+// lti_app INSIDE the web root (next to api/, protected by its .htaccess) - used on Network Solutions:
+return dirname(__DIR__) . '/lti_app';
+// lti_app OUTSIDE the web root (preferred when the host allows it): replace the line above with its absolute path, e.g.
+// return '/home/ACCOUNT/lti_app';

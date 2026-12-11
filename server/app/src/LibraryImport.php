@@ -47,7 +47,7 @@ final class LibraryImport {
             foreach ($d['automationTemplates'] as $i => $a) $this->template('automation references', 'r27:autotpl:' . $i . ':' . md5($a['name']), 'workflow_reference', $a['name'], 'Automation template (' . ($a['tplOf'] ?? 'library') . ')', ['referenceOnly' => true, 'kind' => 'automation template', 'original' => $a]);
             $names = array_map(fn($w) => mb_strtolower($w['n']), $d['workflows']);
             foreach (($d['libraryLists']['libwf'] ?? []) as $r) if (empty($r['f'])) { if (in_array(mb_strtolower($r['n']), $names, true)) { $this->count('workflow library names', 'skipped (duplicate of an imported workflow)'); continue; }
-                $this->template('workflow library names', 'r27:libwf:' . $r['id'], 'workflow_reference', $r['n'], 'Name only in the prototype library', ['referenceOnly' => true, 'kind' => 'library entry (name only)', 'original' => $r], $wfFolder); }
+                $this->template('workflow library names', 'r27:libwf:' . $r['id'], 'workflow_reference', $r['n'], 'Name only (imported from Tern)', ['referenceOnly' => true, 'kind' => 'library entry (name only)', 'original' => $r], $wfFolder); }
             foreach ($d['emailTemplates'] as $e) $this->email($e);
         });
         $out = ['source' => $s['source'], 'sourceSha256' => $sha, 'dryRun' => $this->dry, 'origin' => self::ORIGIN, 'summary' => $this->sum];

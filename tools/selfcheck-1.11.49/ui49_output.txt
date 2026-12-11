@@ -1,0 +1,24 @@
+PASS 2. Email dialog of a cancelled email has "Resend"
+PASS 2. Resend opens a draft copy to review (nothing sent)
+      evidence: {"copy":"draft","dialog":"Draft"}
+PASS 2. Trip › Emails (archived trip): Resend on the cancelled emails
+      evidence: {"resend":16,"cancelled":17}
+PASS 7. Email templates page lists the templates that would fail
+      evidence: "15 templates need fixing before they go to clients\n1. Booking confirmation (RIVERS): The message has a blank that would go out to clients as text: (Hotel Name). Replace it with “Insert field” (for exa"
+PASS 7. Saving shows the server error inside the dialog and marks the blank
+      evidence: {"box":"The message has a blank that would go out to clients as text: (Hotel Name). Replace it with “Insert field” (for example First name, Ship, Departure date) or with real text.: Replace the blank; (Hotel Name)","marks":["(Hotel Name)"]}
+PASS 4. Preview opens with a real booking and its contact preselected
+      evidence: {"contact":"44","trip":"75","out":"Officially booked\nDear Robert,\n \nYou are officially booked.\nBon voyage,\nRobert !\n\n\nPreview only. Missing values must be filled before the message can be queued."}
+PASS 9. Compose shows friendly field names (no {{codes}} help) and template names with the folder
+      evidence: {"editor":true,"help":0,"fields":["First name","Last name","Ship"],"tpl":["1. Booking confirmation (RIVERS)","1. BOOKING CONFIRMATION (Automations)","1. BOOKING CONFIRMATION (EXPEDITIONS)","1. BOOKING CONFIRMATION (OCEANS)","1. BOOKING CONFIRMATION (RIVERS)"]}
+PASS 6. Only Testrosa / 9999… items are pre-ticked
+      evidence: {"checked":["#75 Paris & The Heart Of Normandy - Robert Testrosa Archived","VK-99992105 · 99992105 pending"],"unchecked":2,"counts":"emails (23), documents (0), tasks (22), payments (0)"}
+PASS 6. Counts update when boxes are unticked
+      evidence: {"before":"emails (23), documents (0), tasks (22), payments (0)","after":"emails (0), documents (0), tasks (0), payments (0)"}
+PASS 6. One request per click (double click = 1 remove request)
+      evidence: {"requests":1}
+PASS 5. Reporting tooltip "November 2026 · Booked sales: $…" format, and gone after leaving the page
+      evidence: {"tip":"January 2026 · Booked sales: $0.00","stillVisibleOnSettings":false}
+page errors: []
+
+11/11 passed

@@ -1,0 +1,37 @@
+== Setup: first TEST import (Yes, start the automation), then archive it and delete one guest, like the live test
+   trip 44 archived; Suzanne contact 33 deleted
+PASS 2. Deleted guest defaults to "Create a new contact" with the "deleted before" note
+      evidence: [["Mr Robert Eric Testrosa", false, false], ["Mrs Suzanne S Testrosa", false, true]]
+PASS 3. Archived trip is NOT the default; offered under "Archived (reopen)"
+      evidence: {"match": null, "archived": [{"id": 44, "name": "Paris & The Heart Of Normandy - Robert Testrosa", "start": "2027-07-19", "end": "2027-07-31", "status": "Archived"}]}
+PASS 1. Import returns the success data (reference, trip created, automation not started)
+      evidence: {"bookingReference": "VK-99992105", "tripId": 45, "tripCreated": true, "schedule": null}
+PASS 1. A second identical import within 60 s is not imported twice (server guard)
+      evidence: {"duplicate": true, "trips +": 1, "bookings +": 0}
+PASS 2. Both guests on the new trip (no silent leave-out)
+      evidence: 2
+PASS 5. Trip documents: guest statement, agency statement, Pre-Purchased Items PDF
+      evidence: ["Viking guest information form 99992105", "Viking shipboard credits (Pre-Purchased Items) 99992105", "Viking guest statement 99992105", "Viking agency statement 99992105"]
+PASS 5. Client email: guest statement + T&C + guest information sheet, never the agency statement
+      evidence: ["Viking Terms & Conditions", "Viking guest statement 99992105", "Viking guest information form 99992105"]
+PASS 6. Booking edit: SBC 500, SBT26, TripMate declined, eCheck 2, each with its source
+      evidence: {"sbcViking": [500, "Pre-Purchased Items PDF"], "sbcCode": ["SBT26", "Pre-Purchased Items PDF"], "tripMate": ["declined", "agency statement"], "achPct": [2, "agency statement"]}
+PASS 9. Fully paid: no final payment emails or tasks
+      evidence: {"emails": "0", "tasks": "0"}
+PASS 4. Adding the email to the primary contact turns the drafts into Scheduled emails with a To
+      evidence: {"drafts without To before": 19, "after": 0, "scheduled to the contact": "18"}
+PASS 7. Archived: every automation email Cancelled (none Draft/Queued)
+      evidence: ["Cancelled"]
+PASS 8. Non-owner cannot void / delete / remove test data
+PASS 8. Void: status cancelled, number VOID-…
+      evidence: {"status": "cancelled", "number": "VOID-99992105-213"}
+PASS 8. Delete: trip gone from the list; void + delete in the audit log
+      evidence: ["trip.archived", "trip.restored", "booking.voided", "trip.deleted"]
+   list: [(44, 'Paris & The Heart Of Normandy - Robert Testrosa', 'Archived'), (45, 'Paris & The Heart Of Normandy - Robert Testrosa', 'Traveled')] ['VOID-99992105-213'] ['Robert Testrosa', 'Suzanne Testrosa', 'Suzanne Testrosa'] {'emails': 44, 'documents': 4, 'tasks': 44, 'payments': 0}
+PASS Tool: list shows the Testrosa trips/booking/contacts and NOT the "TEST – Empires … (Lane)" trip
+PASS Tool: needs DELETE; a non-test id slipped into the request is ignored
+      evidence: {"removed": {"emails": 44, "documents": 4, "payments": 0, "invoices": 0, "tasks": 44, "bookings": 1, "trips": 2, "contacts": 3, "files": 4}}
+PASS Tool: all listed test data gone; nothing else changed; Lane trip kept; audit logged
+      evidence: {"others before": ["38", "33", "24", "60", "63", "60"], "after": ["38", "33", "24", "60", "63", "60"]}
+
+17/17 passed

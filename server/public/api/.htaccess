@@ -1,4 +1,7 @@
 RewriteEngine On
+# Needed on some shared hosts (confirmed on Network Solutions). Use /api/ when LTI is at the domain root;
+# use /lti/api/ (etc.) when LTI is installed in a subfolder.
+RewriteBase /api/
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^(.*)$ index.php?r=/$1 [QSA,L]
 

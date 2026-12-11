@@ -1,0 +1,48 @@
+### t54.py
+PASS 2. Status Booked: the "1. BOOKING CONFIRMATION" workflow shows on the trip at once, with why it did not send (the Rivers email set sends it)
+      evidence: [["1. BOOKING CONFIRMATION", "skipped", "Not run as a workflow on purpose: this trip's RIVERS email set already sends this email at the right date (Trip \u203a Automation)"]]
+PASS 2. The Automation tab explains the workflow next to Workflow runs
+      evidence: [{"name": "1. BOOKING CONFIRMATION", "folder": "RIVERS", "note": "Not run as a workflow on purpose: the RIVERS email set above already sends this email at the right date."}]
+PASS 1. Trip without its own dates (booking dates used), status Booked: the whole Rivers set is scheduled, not just Next Voyage
+      evidence: {"result": {"queued": 18, "drafts": 0, "tasks": 3, "skipped": 5, "updated": 0, "kept": 0, "notices": 3, "held": 1, "removed": 0}, "scheduled": 19}
+PASS 1. No Viking text in the Micato emails
+      evidence: []
+PASS 1. After "Stop all" (only Next Voyage left), "Schedule again" restarts the stopped emails
+      evidence: {"before": ["Next Voyage Ideas"], "after": 19, "result": {"queued": 0, "drafts": 0, "tasks": 0, "skipped": 5, "updated": 22, "kept": 0, "restarted": 18, "held": 1, "removed": 0}}
+PASS 1. An email stopped on its own stays stopped when scheduling again (and the toast says so)
+      evidence: {"status": "cancelled", "result": {"queued": 0, "drafts": 0, "tasks": 0, "skipped": 5, "updated": 21, "kept": 1, "stoppedKept": 1, "held": 1, "removed": 0}}
+PASS 1. "Not scheduled" lists each skipped step with the reason
+      evidence: [{"name": "Final payment", "type": "email", "reason": "No final payment date on the statement"}, {"name": "Final payment", "type": "email", "reason": "No final payment date on the statement"}, {"name": "Coming Up: Final Payment for Your TEST Micato Safaris Voyage \u2014 Due", "type": "email", "reason": "No final payment date on the statement"}]
+PASS 3. Dashboard Commission card = expected commission on the same bookings as Sales volume (incl. the $400 Micato booking)
+      evidence: {"card": 2232.54, "onSales": 2232.54, "bookings": 2232.54}
+PASS 5. $500 paid on a trip invoice (no booking picked): trip Paid +500 and balance -500
+      evidence: {"paid": ["0.00", "500.00"], "balance": ["4000.00", "3500.00"]}
+PASS 5. The booking's Balance due follows too (only booking on the trip)
+      evidence: {"paid": 500, "balanceDue": 3500, "paidSource": "payments"}
+PASS 5. Finance dashboard "Payments recorded" includes it (dated today in Manila), unverified or not
+      evidence: {"before": 0.0, "after": 500.0}
+
+11/11 passed
+### t54wf.py
+runs [('1. BOOKING CONFIRMATION', 'pending')]
+{"status":"completed","results":[{"action":"queue_email","emailId":2482},{"action":"create_task","taskId":1571}]}
+[['queued', "You're Officially Booked — TEST Micato Safaris, March 1, 2028", "Dear Testrosa,  This is truly special sailing, and I couldn't be more thrilled to have secured your spot.  Here is a summary of your booking:  Your Important Dates:  Travel Insurance: Please confirm or purchase your policy as soon as possible to qualify for pre-existing condition coverage.  Watch your doorstep over the next week — your Welcome Aboard package is on its way. Inside you'll find a three-ring binder holding everything for your voyage:  A complete booking summary — voyage, dates, stateroom, confirmation number  A packing checklist built for TEST Micato Tanzania in March  Your shore excursion summary, in order, by port  Your travel insurance (if you purchased it at the time of deposit)  Your Travel Advisor’s contact information  I will reach out to you approximately 124 days before departure to begin our pre-departure preparations.  Please don't hesitate to reach out anytime with questions. Here's to an unforgettable adventure on the TEST Micato Tanzania!  Sincerely,"]]
+PASS Workflow email (no email set) on a Micato trip: no Viking text
+      evidence: You're Officially Booked — TEST Micato Safaris, March 1, 2028
+
+1/1 passed
+### ui47.js (import refresh check)
+PASS 1. While importing: Confirm and Cancel disabled, progress shown
+PASS 1. Success message "Imported VK-… · trip created · automation not started"
+PASS 1. The trip opens, the form is cleared, the Trips list has it (no reload)
+PASS 1. Exactly one trip created (second click ignored)
+PASS 1.11.54: right after the import the trip shows its booking (Overview and Bookings tab), no "No bookings yet"
+PASS 1. Confirm with Schedule unticked, same PDFs within 60 s: "Already imported…", no second trip
+PASS 1. On an error: form kept, server error shown, Confirm usable again
+PASS 3. Trip select defaults to "Create a new trip"; the archived trip is under "Archived (reopen)"
+PASS Settings › Maintenance › Remove test data card (owner)
+PASS Footer version LTI 1.11.54
+PASS Remove test data dialog: the list first + type DELETE (or "No test data found")
+page errors: []
+
+11/11 passed

@@ -13,6 +13,27 @@ final class OpsController {
     public static function markNotification(array $pa, string $what): array { $u = Auth::require(); $sql = ['read' => 'read_at=COALESCE(read_at, UTC_TIMESTAMP())', 'unread' => 'read_at=NULL', 'dismiss' => 'dismissed_at=UTC_TIMESTAMP()'][$what];
         if (!Db::exec("UPDATE notifications SET $sql WHERE id=? AND user_id=?", [(int)$pa['id'], (int)$u['id']]) && !Db::one('SELECT id FROM notifications WHERE id=? AND user_id=?', [(int)$pa['id'], (int)$u['id']])) throw new HttpError(404, 'Notification not found');
         return self::notifications(); }
+    /** 1.11.17: what a notification is about, for the bell: marks it read and returns a short summary of the record and where to open it,
+     *  or exists=false when the record was deleted (or is no longer visible to this user). */
+    public static function notificationItem(array $pa): array { $u = Auth::require(); $uid = (int)$u['id'];
+        $n = Db::one('SELECT * FROM notifications WHERE id=? AND user_id=?', [(int)$pa['id'], $uid]); if (!$n) throw new HttpError(404, 'Notification not found');
+        Db::exec('UPDATE notifications SET read_at=COALESCE(read_at, UTC_TIMESTAMP()) WHERE id=?', [(int)$n['id']]);
+        $t = (string)$n['ref_type']; $id = (int)$n['ref_id']; $it = null; $d = function ($v) { return $v ? substr((string)$v, 0, 10) : null; };
+        try { switch ($t) {
+            case 'task': $r = Db::one("SELECT t.*, tr.name trip_name, CONCAT_WS(' ', c.first_name, c.last_name) contact_name FROM tasks t LEFT JOIN trips tr ON tr.id=t.trip_id AND tr.deleted_at IS NULL LEFT JOIN contacts c ON c.id=t.contact_id AND c.deleted_at IS NULL WHERE t.id=?" . (Db::hasColumn('tasks', 'archived_at') ? ' AND t.archived_at IS NULL' : ''), [$id]);
+                if ($r) $it = ['kind' => 'Task', 'title' => $r['title'], 'lines' => array_values(array_filter([['Due', $d($r['due_date'])], ['Status', $r['completed_at'] ? 'Completed' : ucfirst((string)($r['status'] ?? 'open'))], ['Trip', $r['trip_name']], ['Contact', trim((string)$r['contact_name'])]], function ($x) { return $x[1]; })), 'open' => ['type' => 'task', 'id' => $id]]; break;
+            case 'trip': $r = TripController::findRow($u, $id); $it = ['kind' => 'Trip', 'title' => $r['name'], 'lines' => array_values(array_filter([['Dates', trim(($d($r['start_date']) ?: '') . ' – ' . ($d($r['end_date']) ?: ''), ' –')], ['Status', $r['status'] ?? null]], function ($x) { return $x[1]; })), 'open' => ['type' => 'trip', 'id' => $id]]; break;
+            case 'booking': $r = Db::one('SELECT b.*, s.name supplier FROM bookings b LEFT JOIN suppliers s ON s.id=b.supplier_id WHERE b.id=?', [$id]); if ($r && $r['trip_id']) TripController::findRow($u, (int)$r['trip_id']);
+                if ($r) $it = ['kind' => 'Booking', 'title' => trim(($r['supplier'] ?: 'Booking') . ' ' . ($r['confirmation_number'] ?: $r['reference'])), 'lines' => array_values(array_filter([['Travel', $d($r['travel_date'])], ['Status', ucfirst((string)$r['status'])], ['Amount', $r['amount'] !== null ? number_format((float)$r['amount'], 2) . ' ' . $r['currency'] : null]], function ($x) { return $x[1]; })), 'open' => ['type' => 'booking', 'id' => $id, 'tripId' => $r['trip_id'] ? (int)$r['trip_id'] : null]]; break;
+            case 'contact': $r = ContactController::find($u, $id); $it = ['kind' => 'Contact', 'title' => trim($r['first_name'] . ' ' . $r['last_name']), 'lines' => array_values(array_filter([['Email', $r['email']], ['Phone', $r['phone']]], function ($x) { return $x[1]; })), 'open' => ['type' => 'contact', 'id' => $id]]; break;
+            case 'email': $r = Db::one('SELECT * FROM emails WHERE id=?' . (Db::hasColumn('emails', 'deleted_at') ? ' AND deleted_at IS NULL' : ''), [$id]);
+                if ($r) $it = ['kind' => 'Email', 'title' => $r['subject'] ?: '(no subject)', 'lines' => array_values(array_filter([['To', $r['to_addr'] ?? null], ['Status', ucfirst((string)$r['status'])], ['Scheduled', $r['scheduled_at'] ?? null]], function ($x) { return $x[1]; })), 'open' => ['type' => 'email', 'id' => $id]]; break;
+            case 'invoice': Auth::require('finance.view'); $r = InvoiceController::find($u, $id); $it = ['kind' => 'Invoice', 'title' => 'Invoice ' . ($r['number'] ?? $id), 'lines' => [['Status', ucfirst((string)$r['status'])]], 'open' => ['type' => 'invoice', 'id' => $id]]; break;
+            case 'statement': $r = Db::hasTable('commission_statements') ? Db::one('SELECT * FROM commission_statements WHERE id=?', [$id]) : null;
+                if ($r) $it = ['kind' => 'Commission statement', 'title' => $r['name'] ?? ('Statement ' . $id), 'lines' => [['Received', $d($r['received_on'] ?? null)]], 'open' => ['type' => 'statement', 'id' => $id]]; break;
+            default: if ($t === '' || !$id) $it = ['kind' => 'Notice', 'title' => $n['message'], 'lines' => [], 'open' => null];
+        } } catch (HttpError $e) { $it = null; } catch (\Throwable $e) { $it = null; error_log('[LTI] notification item ' . $t . ' ' . $id . ': ' . $e->getMessage()); }
+        return ['notification' => ['id' => (int)$n['id'], 'message' => $n['message'], 'category' => $n['category'], 'createdAt' => $n['created_at'], 'refType' => $t ?: null, 'refId' => $id ?: null], 'exists' => $it !== null, 'item' => $it]; }
     public static function readAll(): array { $u = Auth::require(); Db::exec('UPDATE notifications SET read_at=UTC_TIMESTAMP() WHERE user_id=? AND read_at IS NULL', [(int)$u['id']]); return self::notifications(); }
     /* ---- activity timeline (visible only when the record is visible) ---- */
     public static function activity(): array { $u = Auth::require('tasks.manage'); $t = Validate::enum($_GET, 'entityType', ['contact', 'trip', 'booking', 'invoice', 'task']); $id = (int)($_GET['entityId'] ?? 0); if (!$t || !$id) throw new HttpError(422, 'entityType and entityId are required');
@@ -60,10 +81,12 @@ final class OpsController {
     public static function cancelJob(array $pa): array { $u = Auth::require('jobs.view'); if (!Db::exec("UPDATE scheduled_jobs SET status='cancelled', updated_at=UTC_TIMESTAMP() WHERE id=? AND status='pending'", [(int)$pa['id']])) throw new HttpError(409, 'Only pending jobs can be cancelled'); Audit::log((int)$u['id'], 'job.cancelled', 'job', (int)$pa['id']); return ['ok' => true]; }
     /** For hosts whose cron can only call a URL: requires a long secret token from config.php (header X-Cron-Token); disabled when no token is configured. */
     public static function cronRun(): array {
-        $cfg = (string)($GLOBALS['LTI_CFG']['cron_token'] ?? ''); $given = (string)($_SERVER['HTTP_X_CRON_TOKEN'] ?? '');
+        $cfg = (string)($GLOBALS['LTI_CFG']['cron_token'] ?? ''); $given = (string)($_SERVER['HTTP_X_CRON_TOKEN'] ?? ($_GET['token'] ?? '')); // header, or ?token= for hosting cron panels that only take a URL
         if (strlen($cfg) < 32) throw new HttpError(404, 'Not found');
         if (!hash_equals($cfg, $given)) { \LTI\Audit::log(null, 'cron.rejected', 'scheduler', null, ['ip' => \LTI\Http::ip()]); throw new HttpError(403, 'Forbidden'); }
         if (Db::one("SELECT id FROM scheduler_runs WHERE source='http' AND started_at > UTC_TIMESTAMP() - INTERVAL 30 SECOND")) throw new HttpError(429, 'The scheduler ran less than 30 seconds ago');
-        return Worker::tick('http', 30, 20);
+        // cron-job.org gives up after 30 s: keep working if it disconnects, and stop taking new jobs after 18 s.
+        ignore_user_abort(true); @set_time_limit(120);
+        return Worker::tick('http', 30, 18);
     }
 }

@@ -1,0 +1,7 @@
+# 1.11.48: /trips/39 (or /trip/39) opens the trip in LTI (#trip/39) instead of a server 404.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^([0-9]+)/?$ /#trip/$1 [R=302,NE,L]
+  RewriteRule ^$ /#trips [R=302,NE,L]
+</IfModule>
+ErrorDocument 404 /index.html

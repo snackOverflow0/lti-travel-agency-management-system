@@ -1,0 +1,29 @@
+PASS 3. Old email opened: subject uses the ship departure (July 21)
+      evidence: VIKING: You're Officially Booked — Viking Kari, July 21, 2027
+PASS 3. Body: Voyage = July 21 – July 28, separate "Trip dates: July 19 – July 31", opening "departing July 21"
+      evidence: ["departing July 21, 2027", "Voyage: Paris & The Heart Of Normandy aboard the Viking Kari, July 21, 2027 \u2013 July 28, 2027", "Trip dates (with flights and extensions): July 19, 2027 \u2013 July 31, 2027"]
+PASS 3. Only the agency statement on the trip: attachments list says the guest statement is missing; agency statement not attached
+      evidence: {"items": ["Viking Terms & Conditions"], "guestStatementMissing": true}
+PASS 3. Before sending, the real files are listed: guest statement, Viking T&C, guest information form (no agency statement)
+      evidence: ["Viking Terms & Conditions", "Viking guest statement 99992105", "Viking guest information form 99992105"]
+PASS 3. An email edited by hand keeps its text (not rebuilt)
+PASS 2. Cancelled email: dialog data says cancelled (Resend shown); Resend makes a draft copy, nothing queued
+      evidence: {"original": "cancelled", "copy": "draft"}
+PASS 4. Preview default = newest trip with a real booking + its primary contact; no "Dear ," / empty ship
+      evidence: {"trip": "Paris & The Heart Of Normandy - Robert Testrosa", "contact": "Robert Testrosa", "start": "Dear Robert,\n\nYou are officially booked.\nBon voyage,\nRobert !"}
+PASS 7. Known blanks fixed in every copy: Stateroom Category / (Port 1…4) / (River/Region)
+      evidence: om Category: {{booking.category}}, Stateroom #\nYour journey from {{booking.embark_port}} to {{booking.disembark_port}}.\nAdventure on the {{trip.destination}}!
+PASS 7. Templates page check lists templates that would fail, with the problem
+      evidence: [["1. Booking confirmation", "The message has a blank that would go out to clients as text: (Hotel Name). Repl"], ["1. BOOKING CONFIRMATION", "The message has a blank that would go out to clients as text: (Shore Excursion S"], ["1. BOOKING CONFIRMATION", "The message has a blank that would go out to clients as text: (Shore Excursion S"]]
+PASS 7. Saving it answers 422 with plain words naming the blank (shown in the dialog)
+      evidence: The message has a blank that would go out to clients as text: (Hotel Name). Replace it with “Insert field” (for example First name, Ship, Departure date) or with real text.
+PASS 8. {{client.first_name}} works as First name
+      evidence: {"subject": "Hi Robert", "body": "Hello Robert!"}
+PASS 6. Pre-ticked: only Testrosa trips / 9999… bookings / Testrosa contacts; other TEST items unticked
+      evidence: {"ticked trips": ["Paris & The Heart Of Normandy - Robert Testrosa"], "ticked bookings": ["99992105"], "unticked trips": []}
+PASS 6. Counts follow the ticks (nothing ticked = 0)
+      evidence: {"none": {"emails": 0, "documents": 0, "tasks": 0, "payments": 0}, "testrosa": {"emails": 23, "documents": 3, "tasks": 22, "payments": 0}}
+PASS 6. The same click sent twice removes once (one audit entry)
+      evidence: {"first": 200, "second": 200, "audit entries": 1}
+
+14/14 passed

@@ -1,0 +1,22 @@
+PASS B7. Template list: "Used by automation" column; subjects show [Ship]-style fields, no {{codes}}
+      evidence: "Used by automation"
+PASS B1/B5. Message is a formatted editor: no <br>, &#039; or {{…}}; fields show as chips like [First name]; toolbar + Insert field
+      evidence: {"text":"Dear [First name],\n\n\nYou are officially booked.\nBon voyage,\n[First name] !","chips":["[First name]","[First name]"],"taHidden":true,"bar":true,"fieldList":["First name","Last name","Ship","Departure date","Return date"],"subj":"Officially booked"}
+PASS B1. Saved: Enter made a new line; the field and bold were stored behind the scenes ({{contact.first_name}}, **…**)
+      evidence: "y booked.\\nBon voyage,\\n{{contact.first_name}} !\\n**Bon voyage, {{contact.first_name}} !**"
+PASS B9. Preview opens with a test booking filled in (no code)
+      evidence: "Officially booked\nDear ,\n \nYou are officially booked.\nBon voyage,\n !\n\nMissing values: contact.first_name\n\nPreview only. Missing values must be filled before the"
+PASS A8. #trip/987654 shows "Trip not found" (not the last trip, not the dashboard)
+      evidence: "trips"
+PASS A7. Compose has Send, archived trips in the Trip list, and the trip's documents to attach
+      evidence: {"send":true,"archived":5,"box":true,"docs":2}
+PASS A6. Trip Emails tab: "Duplicate & edit" on every email, "Resend" on sent/cancelled ones
+PASS C. One tooltip only, plain text like "June 2026 · Booked sales: $0"
+      evidence: {"count":1,"text":["January 2026 · Booked sales: $0"]}
+PASS A3. Trip opens right away; PDFs attach in the background with "Attaching the PDFs: x of 2"
+      evidence: {"afterMs":2584,"pg":"trip","banner":"Imported VK-10092105-3f94 · trip created · automation not started · Attaching the PDFs: 0 of 2…\nOK"}
+PASS A3. When done: "2 PDFs attached"
+      evidence: "Imported VK-10092105-3f94 · trip created · automation not started · 2 PDFs attached\nOK"
+page errors: []
+
+10/10 passed

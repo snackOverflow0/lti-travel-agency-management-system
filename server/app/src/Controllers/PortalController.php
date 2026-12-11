@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 namespace LTI\Controllers;
-use LTI\{Auth, Audit, Db, Http, HttpError, Validate};
+use LTI\{Auth, Audit, Db, Events, Http, HttpError, Validate};
 /** Traveler portal: a traveler user is linked to exactly one contact (contacts.portal_user_id).
  *  Travelers only see PUBLISHED, non-archived trips on which their contact is a traveler, and only the published snapshot. */
 final class PortalController {
@@ -39,6 +39,14 @@ final class PortalController {
             'permission' => $t['permission'], 'me' => (int)$c['id'], 'travelers' => $travelers, 'options' => $snap, 'selectedOptionId' => $t['selected_option_id'] ? 'o' . $t['selected_option_id'] : null,
             'packing' => $meta['pack'] ?? [], 'guide' => $meta['guide'] ?? '', 'activity' => self::thread((int)$t['id'])]];
     }
+    /** GET /portal/trips/{id}/photo-map: the cover and activity photos of a trip the traveler is on. */
+    public static function photoMap(array $pa): array { [, $c] = self::me(); $t = self::membership((int)$pa['id'], (int)$c['id']); $tid = (int)$t['id'];
+        $m = CoverController::photoMap($t, function (int $id, int $w) use ($tid) { return './api/portal/trips/' . $tid . '/photos/' . $id . '?w=' . $w; }); unset($m['docs']); return $m; }
+    /** GET /portal/trips/{id}/photos/{doc}: one of those photos (only photos the trip's client view uses). */
+    public static function photo(array $pa): void { [, $c] = self::me(); $t = self::membership((int)$pa['id'], (int)$c['id']);
+        $m = CoverController::photoMap($t, function (int $id, int $w) { return ''; }); $doc = (int)($pa['doc'] ?? 0);
+        if (!in_array($doc, $m['docs'], true)) throw new HttpError(404, 'Photo not found');
+        DocumentController::serveLibraryImage($doc, 'private'); }
     private static function optionId(array $t, $raw): int {
         $snap = json_decode(Db::one('SELECT snapshot_json FROM itinerary_versions WHERE id=?', [$t['published_version_id']])['snapshot_json'], true);
         $ids = array_column($snap, 'id');
@@ -57,6 +65,7 @@ final class PortalController {
             if ($oid) Db::exec('UPDATE trips SET selected_option_id=?, updated_at=UTC_TIMESTAMP() WHERE id=?', [$oid, $t['id']]);
             if ($action === 'approved' && in_array($t['status'], ['Inquiry', 'Planning', 'Proposal'], true)) Db::exec("UPDATE trips SET status='Approved', version=version+1, updated_at=UTC_TIMESTAMP() WHERE id=?", [$t['id']]);
             Audit::log((int)$u['id'], 'portal.' . $action, 'trip', $t['id']);
+            Events::emit('portal.' . $action, 'trip', (int)$t['id'], (int)$u['id'], $action === 'approved' ? 'Client approved the itinerary' : 'Client requested changes');
         });
         return self::get($pa);
     }

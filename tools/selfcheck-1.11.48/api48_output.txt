@@ -1,0 +1,29 @@
+PASS B2/B3/B4. Templates cleaned: no HTML or &#039;, no "Subject:" first line, no (First Name)/(Ship)/(Departure Date)/(Itinerary Name)
+      evidence: {"before (count, html, subjectLine, brackets)": ["65", "0", "0", "0"], "after": ["0", "0", "0", "0"]}
+PASS B7. Each template shows the automations that use it ("Used by")
+      evidence: [["1. Booking confirmation", ["1. Booking confirmation"]], ["1. BOOKING CONFIRMATION", ["1. BOOKING CONFIRMATION"]], ["1. BOOKING CONFIRMATION", ["1. BOOKING CONFIRMATION"]]]
+PASS B7. Duplicate copies not used by any automation are archived (used ones kept)
+      evidence: {"cleaned":57,"archived":0}
+PASS B6. Leftover HTML, &#039; codes, unknown (Hotel Name) and a "Subject:" line are refused with plain words
+      evidence: ["The message still contains code (<br />). Remove it; use the Bold, Italic, List and Link buttons for formatting.", "The message still contains a code like &#039; instead of a character. Type the character itself (for example an apostrophe).", "The message has a blank that would go out to clients as text: (Hotel Name). Replace it with \u201cInsert field\u201d (for example First name, Ship, Depart
+PASS B4. (First Name), (Ship), (Departure Date) typed in a template become fields on save
+      evidence: Dear {{contact.first_name}}, see you on {{booking.ship}} on {{trip.departure_date}}.
+PASS A2. Voyage line uses the ship dates (July 21 – July 28, 2027); trip dates on their own line
+      evidence: {"voyage": "Voyage: Paris & The Heart Of Normandy aboard the Viking Kari, July 21, 2027 \u2013 July 28, 2027", "trip": "Trip dates (with flights and extensions): July 19, 2027 \u2013 July 31, 2027"}
+PASS B8. The booking email uses the template subject as written
+      evidence: Officially booked
+PASS A5. An email without a To shows the address that will be used (from the contact)
+      evidence: [["One Year Ago Today", "chloe+a5@example.com", true], ["Next Voyage Ideas", "chloe+a5@example.com", true], ["Welcome Home! I\u2019d love to hear", "chloe+a5@example.com", true]]
+PASS A1. Next Voyage email shows a friendly line, never §IDEAS§
+      evidence: [Next Voyage Ideas: your advisor adds the voyages here (pick them on the trip)]
+PASS A1. Saving it keeps the hidden token for the voyage picker
+PASS A4. Guest information form uploaded later is attached to "You're Officially Booked"; agency statement is not
+      evidence: ["Viking Terms & Conditions", "Viking guest information form 99995092"]
+PASS A6. Duplicate & edit: new draft with the same To, subject and attachments; Resend queues it
+      evidence: {"copy": 351, "attachments": 2, "queue": 200}
+PASS A7. The Trip list used by Compose includes archived trips
+PASS A8. A trip that does not exist answers 404 (the screen shows "Trip not found")
+PASS B9. Preview fills a test booking's real values (no code, contact taken from the trip)
+      evidence: {"subject": "VIKING: You're Officially Booked \u2014 Viking Kari, July 21, 2027", "missing": []}
+
+15/15 passed
