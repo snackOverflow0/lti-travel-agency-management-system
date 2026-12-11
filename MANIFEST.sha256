@@ -1,5 +1,5 @@
-﻿7e952d5849529316929cc6c8bf91484b34e4d47a85d77782f66946298ab615ef  ./DEPLOY_README.md
-42be07cce6d79b97053ecb528b10873f24331318f40fc7a060bb61c9db3fa9b8  ./RELEASE_NOTES.md
+﻿8fdeab14e009c13bb74a265cc91c4141b25cb5c941d2468bfbbf4371ca9a8399  ./DEPLOY_README.md
+8ddaee5da1262451f58fc0f83055d68ee552d96fd747a7e9e5bac43296a26222  ./RELEASE_NOTES.md
 a07e2ecca4821d8e3b1b40cd6790584b8831877390338e3edb766db52f4748f2  ./VERSION
 2b63a6292b0acd17fdd744af04c8c44ca10d2f05400666cb3c24a81d851e81f6  ./lti_app/.htaccess
 a07e2ecca4821d8e3b1b40cd6790584b8831877390338e3edb766db52f4748f2  ./lti_app/VERSION
@@ -141,20 +141,18 @@ bb60757402b60f487ae3f36d711bfa0a4c5fb4e1569be0208b4ce69e6d6d85bd  ./lti_app/vend
 c57df2d8210ab6cc87a76f1590899964ecbad6ca53e4786db0c1cc115430c788  ./public_html/lti/.htaccess
 9f722b97dc3db4a60d844cc009b55e5d2b45e7899cebf8c8ab7ca3bb08114212  ./public_html/lti/api/.htaccess
 8b99a098d700df798d6b6423a3d4f8151cfd6192c0f35977c3d72a6f677e1a99  ./public_html/lti/api/app_path.php.example
-6a54c23d814d3dee6df08614f1182f608bff15671c23b37733caf56d99765b88  ./public_html/lti/api/index.php
+5efdc1664968ad78e7d5e8f26e4eef993e5d84abe175a2fb4d8489dbbb329e88  ./public_html/lti/api/index.php
 768af2923e0ab1549f1dfba0a5c8ea749c4c01f01d8e77ffaf7fcd12f57a0a24  ./public_html/lti/assets/hanken-grotesk-latin-ext-wght-normal-Dg-wlmqe.woff2
 e9201eddf1d41d0b62253295d869ce3cf65768f7102b797f02c7f8c876b4a9d5  ./public_html/lti/assets/hanken-grotesk-latin-wght-normal-CaVRRdDk.woff2
 992b5d147edde9d637ce22e7bb9cc9e6909c05410226b36a2e581ada9877eb4a  ./public_html/lti/assets/hanken-grotesk-vietnamese-wght-normal-CHiFlh_0.woff2
 44a0a6af168487dbc3b6ceb2bf0f6d8a325abd3348f826243b8ccf1430ae1ecc  ./public_html/lti/assets/index-44a0a6af16.css
-47ed3f7da53966d4fdc77fd231bb7da68cebe8845dbd9c6e820274cde64f86ed  ./public_html/lti/assets/index-47ed3f7da5.js
 17a57e5478b57a54db08abab6333e3a2aef15b57a64f64ca650d17e1e67dc7ab  ./public_html/lti/assets/lti-live-17a57e5478.css
-2f51abf2e6101740718fbf98e067085e0a26a864d45b45bea557e31c27654988  ./public_html/lti/assets/lti-live-2e11139e7c.js
 05c91a26d19a61eafe7ce8e0b77eff3fd279ce994dc89f432f4cd06784935e84  ./public_html/lti/assets/newsreader-latin-600-normal-30OJ_TG_.woff2
 9351807747be49c454126c69b1904674de240085d170524caa5983b06451a76a  ./public_html/lti/assets/newsreader-latin-600-normal-DUnT2r2g.woff
 0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594  ./public_html/lti/assets/pdfjs-6.2.108/LICENSE
 9fab0c910bf1484835c5c2aeb68f7eb3dfce7f9eb435a004526c5af86d70890c  ./public_html/lti/assets/pdfjs-6.2.108/pdf.min.js
 bc0d1b88ea0b66196b1d36a58ac243c6d92adfe725624e2a9fdd381bdf8ef434  ./public_html/lti/assets/pdfjs-6.2.108/pdf.worker.min.js
-524095e7680d4940416140a2af6a94021ea894c2660987fc5a8da740f8150112  ./public_html/lti/index.html
+87c1cfe4f9859419eb718c8b0ecda741ba8bfa68054c003cb55d5da8761c9d56  ./public_html/lti/index.html
 b92279aae6b7446dd1f3d90519cba9a7c181bc883c00ff4b9d066e4111f29626  ./public_html/lti/itinerary.html
 16614730546e63f95b8cf40e39de15d7d1e48fc9f5ce2b449ad9f9b0fcf6253e  ./public_html/lti/logo.png
 bd8b165932602fc205acd982456913ba74fd8a2b569241904c7d7819413ba128  ./public_html/lti/prototype/lti-prototype-bd8b165932.js
@@ -223,3 +221,5 @@ ce8946e534c0a74c54be06cdc546184ab16b304a5b84c34a7204750fcb514af1  ./tools/selfch
 423310b541cdb37075ddbab689842aef782ab863365a3068a46d61a0aeb640b0  ./tools/selfcheck-1.11.61/unit.php
 ee514806499a90d5b93630cfc54ff28e661d470c81bb34eaf38c9731f978471d  ./tools/viking-credits-check.mjs
 bc23454a1b4301a55df3a3be88617e722cc61c61d41e30eeeb5287d7c4af9087  ./public_html/lti/assets/lti-sop-toggle.js
+a891b636c5723244fff6daf1b7d9dc1826449a274c79eaea594074375650b2f7  ./public_html/lti/assets/index-a891b636c5.js
+2f51abf2e6101740718fbf98e067085e0a26a864d45b45bea557e31c27654988  ./public_html/lti/assets/lti-live-2f51abf2e6.js

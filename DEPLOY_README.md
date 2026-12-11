@@ -1,19 +1,14 @@
-# Deploy LTI 1.11.61
-Upgrade from **1.11.60**. **No database change.** If 1.11.60 isn't live yet, deploy it first.
+# Deploy LTI 1.11.61i
+Upgrade from **1.11.61h**. **No database change. No application-code change** — only the file names of the two bundles, `index.html` and the build id in `/api/health`.
 
-1. **Backup:** add `.bak1160` to each file you replace.
-2. **New assets** → `htdocs/assets/`: `lti-live-2e11139e7c.js`, `index-47ed3f7da5.js`
-3. `lti_app/VERSION` → `htdocs/lti_app/`
-4. `htdocs/lti_app/src/`:
-   - `VikingSop.php` (**new file**: upload this before the others)
-   - `AutomationSchedule.php`, `Template.php`, `Worker.php`
-5. `lti_app/src/Controllers/StatementController.php` → `htdocs/lti_app/src/Controllers/`
-6. `public_html/lti/api/index.php` → `htdocs/api/`
-7. **Last:** `public_html/lti/index.html` → `htdocs/`
-8. `traveladvisor.pro/api/health` → `"allMatch":true`, 1.11.61 ×3, both new assets true. Then press Ctrl+Shift+R.
+1. **Backup:** add `.bak-pre161i` to each file you replace.
+2. **New assets** → `htdocs/assets/`: `lti-live-2f51abf2e6.js`, `index-a891b636c5.js`
+3. `public_html/lti/api/index.php` → `htdocs/api/`
+4. **Last:** `public_html/lti/index.html` → `htdocs/`
+5. `traveladvisor.pro/api/health` → `"build":"1.11.61i"`, `"allMatch":true`, 1.11.61 ×3, both new asset names `true`. A plain reload is enough — the new file names bust the cache.
 
-Keep the old assets (`lti-live-57dbed30e8.js`, `index-139884e28c.js`) for a day, then delete them.
+Keep the old assets (`lti-live-2e11139e7c.js`, `index-47ed3f7da5.js`) on the server for a day — a tab opened before the upload still asks for them — then delete them.
 
 ## If something goes wrong
-Rename the `.bak1160` files back and delete `VikingSop.php`. The old `index.html` points to the old assets.
-Note: within an hour of the upgrade the scheduler moves Viking trips that are already scheduled to the new email set (see the release notes, part 4). Rolling back after that does not bring the old unsent emails back; press "Schedule again" on those trips.
+Rename the `.bak-pre161i` files back and restore the old `index.html`; it points to the old asset names, which are still on the server.
+Nothing else changed in this build, so there is no data to undo.

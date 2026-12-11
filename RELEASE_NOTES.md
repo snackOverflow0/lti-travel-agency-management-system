@@ -1,3 +1,35 @@
+# LTI 1.11.61i: asset names that change with the build, and a build id
+
+Build on top of **1.11.61h**. **Three files: `index.html`, the entry bundle and the app bundle — plus `api/index.php`.** No database change, no application-code change.
+
+**Testing done for this build**
+- The whole app boots from the new file names in a real browser (Chrome, live API): the sidebar renders, the import screen works, the Silver field is there, no page errors.
+- `node --check` on both bundles, `php -l` on `api/index.php`, `MANIFEST.sha256` 225/225 against the extracted zip.
+
+## 1. Every asset is named after its own content again
+| Before | After |
+|---|---|
+| `assets/lti-live-2e11139e7c.js` | `assets/lti-live-2f51abf2e6.js` |
+| `assets/index-47ed3f7da5.js` | `assets/index-a891b636c5.js` |
+
+`index.html` points at both. **Why:** `/assets/` is served `max-age=31536000, immutable`, so a name that never changes can sit in a browser for a year — that is why every deploy so far needed a Ctrl+Shift+R, and why a forgotten one left an advisor on an old scanner. From this build on, each release ships new names and a plain reload picks them up.
+
+Keep `lti-live-2e11139e7c.js` and `index-47ed3f7da5.js` on the server for a day (a tab opened before the upload still asks for them), then delete them.
+
+## 2. `/api/health` says which build is live
+```json
+{ "ok": true, "build": "1.11.61i", "version": "1.11.61", "api": "1.11.61", "frontend": "1.11.61",
+  "assets": { "index-a891b636c5.js": true, "lti-live-2f51abf2e6.js": true }, "allMatch": true }
+```
+`build` comes from `const LTI_BUILD` in `public_html/lti/api/index.php`; bump it with every build. `version`/`api`/`frontend`/`allMatch` still pin 1.11.61, so the letter can move without ever turning `allMatch` false.
+
+## Files
+- `public_html/lti/index.html`
+- `public_html/lti/assets/index-a891b636c5.js` (**new name**), `lti-live-2f51abf2e6.js` (**new name**)
+- `public_html/lti/api/index.php`
+
+---
+
 # LTI 1.11.61h: the Silver field on screen
 
 Build on top of **1.11.61g**. **One deployed file:** `public_html/lti/assets/lti-live-2e11139e7c.js`. No database change, no PHP change, `VERSION` stays 1.11.61.
