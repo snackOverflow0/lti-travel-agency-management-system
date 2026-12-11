@@ -1234,7 +1234,7 @@
     var codeL = all.filter(function (l) { return /promo(tion)?\s*code/i.test(l.text); })[0]; r.sbcCode = codeL ? ((/promo(?:tion)?\s*code:?\s*([A-Z0-9][A-Z0-9-]{2,})/i.exec(codeL.text) || [])[1] || '') : '';
     // 1.11.45: one scanner for every credit and promo line (also used for the Viking invoice), with where each value came from
     var cr = credits(items), docName = /Agency Statement/i.test(p1.map(function (i) { return i.s; }).join(' ')) ? 'agency statement' : 'guest statement'; r.src = {};
-    ['sbcViking', 'sbcLti', 'sbcOnboard', 'sbcFcv'].forEach(function (k) { if (cr[k] !== null) r[k] = cr[k]; if (r[k] !== null && r[k] !== undefined) r.src[k] = docName; });
+    ['sbcViking', 'sbcSilver', 'sbcLti', 'sbcOnboard', 'sbcFcv'].forEach(function (k) { if (cr[k] !== null) r[k] = cr[k]; if (r[k] !== null && r[k] !== undefined) r.src[k] = docName; });
     if (cr.sbcCode) { r.sbcCode = cr.sbcCode; r.sbcPromo = cr.sbcPromo; } if (r.sbcCode) r.src.sbcCode = docName;
     r.fareCodes = []; r.guests.forEach(function (g) { (g.fareCodes || []).forEach(function (c) { if (r.fareCodes.indexOf(c) < 0) r.fareCodes.push(c); }); });
     // the "Promotions" table (cruise · name · promotion code · description): e.g. "DN26-2  DN26- Promotion"
@@ -1316,17 +1316,26 @@
     return r;
   }
   /* 1.11.45: credit and promo lines on any Viking PDF (statement, invoice). Each label is read with the amount printed to its right on the same
-   * line, one per guest column, and the amounts are added up. Long sentences (terms and conditions) are ignored. */
+   * line, one per guest column, and the amounts are added up. Long sentences (terms and conditions) are ignored.
+   * 1.11.62: sbcViking reads the amount PRINTED on the label line itself when there is one ("Shipboard Credit ($100.00)", "Shipboard Credit
+   * $100.00"), so a row that also prints other columns (Eligible / Applied / Remaining, a balance) no longer takes the first amount to its
+   * right; the amount to the right is used only when the label prints none. The "Silver beverage package and gratuities" line gets its own
+   * field, sbcSilver, which stays null when the PDFs do not print that line (it is never filled from an LTI rule). */
   function credits(items) {
-    var out = { sbcViking: null, sbcLti: null, sbcOnboard: null, sbcFcv: null, sbcCode: '', sbcPromo: null };
+    var out = { sbcViking: null, sbcLti: null, sbcOnboard: null, sbcFcv: null, sbcSilver: null, sbcCode: '', sbcPromo: null };
     function amtRight(i) { var m = items.filter(function (j) { return j !== i && j.p === i.p && Math.abs(j.y - i.y) <= 4 && j.x >= i.x + i.w - 2 && j.x - (i.x + i.w) < 260 && parseMoney(j.s) !== null && /\d/.test(j.s); }).sort(function (a, b) { return a.x - b.x; })[0];
       if (m) return Math.abs(parseMoney(m.s)); var own = /\$\s?([\d,]+(?:\.\d{2})?)\s*$/.exec(i.s); return own ? parseMoney(own[1]) : null; }
+    /* the amount printed inside the label text itself: "$500.00", "($100.00)", "$ 1,100.00", "Shipboard Credit $100.00" */
+    function printed(i) { var m = /\$\s*\(?\s*([\d,]+(?:\.\d{2})?)/.exec(i.s); return m ? parseMoney(m[1]) : null; }
+    /* 1.11.62: the printed amount wins; only a line that prints none falls back to the amount to its right */
+    function amt(i) { var p = printed(i); return p !== null && p > 0 ? p : amtRight(i); }
     function add(k, v) { if (v === null || !(v > 0)) return; out[k] = Math.round(((out[k] || 0) + v) * 100) / 100; }
     items.forEach(function (i) { var t = i.s.trim(); if (!t || t.length > 90) return;
       if (/\bFCV\b|Feature Cruise Venture|future cruise voucher/i.test(t)) add('sbcFcv', amtRight(i));
       else if (/onboard booking credit|future cruise (credit|certificate)|booked on ?board/i.test(t)) add('sbcOnboard', amtRight(i));
       else if (/(Luxury Travel Institute|\bLTI\b|agency[- ]paid)/i.test(t) && /(shipboard|onboard|\bSBC\b|credit)/i.test(t)) add('sbcLti', amtRight(i));
-      else if (/(shipboard|onboard) credit|\bSBC\b/i.test(t) && !/not included|if applicable|may not|non-?refundable|converted|eligible for pre-sailing/i.test(t) && !/^Promo/i.test(t)) add('sbcViking', amtRight(i));
+      else if (/silver\s+(?:beverage|drink)\s+package/i.test(t)) add('sbcSilver', amt(i));
+      else if (/(shipboard|onboard) credit|\bSBC\b/i.test(t) && !/not included|if applicable|may not|non-?refundable|converted|eligible for pre-sailing/i.test(t) && !/^Promo/i.test(t)) add('sbcViking', amt(i));
       var pm = /^Promo(?:tion)?\s+(?:code:?\s*)?([A-Z]{0,8}\d[A-Z0-9]{0,8})\b\s*-?\s*(.*)$/i.exec(t);
       if (pm && !out.sbcCode) { out.sbcCode = pm[1].toUpperCase(); out.sbcPromo = { code: out.sbcCode, description: pm[2].trim(), shared: null, complimentary: null }; }
       var pc = /promo(?:tion)?\s+code:?\s*([A-Z0-9][A-Z0-9-]{2,})/i.exec(t); if (pc && !out.sbcCode) out.sbcCode = pc[1].toUpperCase(); });
@@ -1417,7 +1426,7 @@
   /* 1.11.45: the Pre-Purchased Items page and the Viking invoice's credit lines go with the statement, so every credit field can be filled */
   function stPP() { return ST.files.filter(function (f) { return f.parsed && f.parsed.type === 'prepurchased'; }).map(function (f) { return f.parsed; }); }
   function stAllDocs() { var inv = ST.files.filter(function (f) { return f.role === 'invoice' && f.parsed && (f.parsed.credits || f.parsed._credits); })[0], ic = inv ? (inv.parsed.credits || inv.parsed._credits) : null;
-    return stDocs().concat(stPP()).concat(ic ? [{ type: 'invoice', sbcViking: ic.sbcViking, sbcLti: ic.sbcLti, sbcOnboard: ic.sbcOnboard, sbcFcv: ic.sbcFcv, sbcCode: ic.sbcCode, sbcPromo: ic.sbcPromo }] : []); }
+    return stDocs().concat(stPP()).concat(ic ? [{ type: 'invoice', sbcViking: ic.sbcViking, sbcSilver: ic.sbcSilver, sbcLti: ic.sbcLti, sbcOnboard: ic.sbcOnboard, sbcFcv: ic.sbcFcv, sbcCode: ic.sbcCode, sbcPromo: ic.sbcPromo }] : []); }
   function stChoices(extra) { var c = ST.choices, o = { perDay: c.perDay, edits: c.edits, noAutomation: c.noAutomation, tripId: c.tripId, templateId: c.templateId, tripName: c.tripName, referredByContactId: c.referredByContactId || null, referredByUserId: c.referredByUserId || null, guests: Object.keys(c.guests).map(function (i) { return { index: Number(i), contactId: c.guests[i] }; }) }; for (var k in extra || {}) o[k] = extra[k]; return o; }
   var stTimer = null;
   function stPreview(delay) { clearTimeout(stTimer); stTimer = setTimeout(function () {
@@ -1604,7 +1613,7 @@
   W.lvStZoom = function (d) { ST.zoom = Math.max(75, Math.min(200, (ST.zoom || 100) + d)); draw(); };
   W.lvStSchedule = function (on) { ST.choices.schedule = !!on; draw(); };
   W.lvStInvoice = function (list) { var f = list && list[0]; if (!f) return; if (!/\.pdf$/i.test(f.name)) { toast('Choose a PDF'); return; } ST.files.forEach(function (x) { if (x.role === 'invoice') x.role = ''; }); var x = { name: f.name, size: f.size, file: f, parsed: { type: 'invoice', warnings: [] }, role: 'invoice' }; ST.files.push(x); draw();
-    readPdf(f).then(function (r) { x.parsed.credits = r && r._credits || null; if (x.parsed.credits && ['sbcViking', 'sbcLti', 'sbcOnboard', 'sbcFcv'].some(function (k) { return x.parsed.credits[k] != null; }) || (x.parsed.credits && x.parsed.credits.sbcCode)) stPreview(); }, function () {}); };
+    readPdf(f).then(function (r) { x.parsed.credits = r && r._credits || null; if (x.parsed.credits && ['sbcViking', 'sbcSilver', 'sbcLti', 'sbcOnboard', 'sbcFcv'].some(function (k) { return x.parsed.credits[k] != null; }) || (x.parsed.credits && x.parsed.credits.sbcCode)) stPreview(); }, function () {}); };
   W.lvStInvPick = function (i) { ST.files.forEach(function (x, j) { x.role = j === i ? 'invoice' : ''; }); draw(); };
   /* 1.11.32: the guest statement (client copy) is required before a booking is imported: the client receives it with the
      booking confirmation, together with the Viking T&C. The Viking invoice is optional, stays on the trip and is never emailed to the client. */
