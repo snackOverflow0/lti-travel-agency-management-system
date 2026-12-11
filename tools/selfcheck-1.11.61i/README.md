@@ -39,7 +39,7 @@ node credits/verify_credits.mjs ../../server/public/assets/lti-live-*.js
 node credits/test_scanner_browser.cjs ../../server/public/assets/lti-live-*.js credits/fixtures/*.pdf
 ```
 
-## release/ — building and checking a release
+## release-tools/ — building and checking a release
 
 | Script | What it does |
 |---|---|
